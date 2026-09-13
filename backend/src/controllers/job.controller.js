@@ -72,7 +72,9 @@ const getRelevantJobs = async (req, res) => {
             .sort({ matchScore: -1, createdAt: -1 }).populate('jobId').lean();
         const history = await JobHistory.find({ userId: req.user.id }).lean();
         const states = new Map(history.map(item => [String(item.jobId), item.state]));
-        const jobs = matches.filter(match => match.jobId).map(match => ({
+        // Manual CV-vs-JD analyses (from the Analysis page) create Match records too,
+        // but those aren't real job listings — only show jobs actually fetched from a job source.
+        const jobs = matches.filter(match => match.jobId && match.jobId.source !== 'manual').map(match => ({
             ...match.jobId, matchScore: match.matchScore, matchingSkills: match.matchingSkills,
             missingSkills: match.missingSkills, state: states.get(String(match.jobId._id)) || 'NEW'
         }));
