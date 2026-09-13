@@ -86,7 +86,7 @@ const updateJobState = async (req, res) => {
     try {
         const history = await JobHistory.findOneAndUpdate(
             { userId: req.user.id, jobId: req.params.jobId }, { $set: { state: req.body.state } },
-            { new: true, upsert: true, setDefaultsOnInsert: true }
+            { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true }
         );
         res.json({ history });
     } catch (error) { res.status(500).json({ error: 'Failed to update job history' }); }

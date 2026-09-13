@@ -89,7 +89,7 @@
   border-color: #C9A84C;
 }
 .resource-card h4 { margin: .6rem 0; color: #0d1f3c; font-size: .98rem; }
-.resource-card p { font-size: .88rem; color: #64748b; line-height: 1.5; flex: 1; }
+.resource-card p { font-size: .88rem; color: #64748b; line-height: 1.5; flex: 1; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .resource-meta, .resource-footer {
   display: flex;
   justify-content: space-between;

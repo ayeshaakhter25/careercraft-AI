@@ -49,7 +49,7 @@ export default function RelevantJobs({ apiBase, addToast }) {
       <p className="job-snippet">{job.description?.slice(0, 180) || 'No description available'}</p>
       <p><strong>{job.matchScore}% match</strong> · {job.state}</p>
       <div className="tags">{(job.matchingSkills || []).map(skill => <span className="tag tag-green" key={skill}>{skill}</span>)}</div>
-      <div style={{ display:'flex', gap:'.5rem', marginTop:'1rem' }}><a className="apply-button" style={{ textAlign:'center', textDecoration:'none' }} href={job.jobUrl} target="_blank" rel="noreferrer" onClick={() => updateState(job._id, 'VIEWED')}>View job</a><select value={job.state} onChange={event => updateState(job._id, event.target.value)} aria-label="Job status"><option>NEW</option><option>VIEWED</option><option>SAVED</option><option>APPLIED</option><option>REJECTED</option></select></div>
+      <div style={{ display:'flex', gap:'.5rem', marginTop:'1rem' }}><a className="apply-button" style={{ textAlign:'center', textDecoration:'none' }} href={job.jobUrl || `https://www.google.com/search?q=${encodeURIComponent(`${job.title} ${job.company} jobs`)}`} target="_blank" rel="noopener" onClick={() => updateState(job._id, 'VIEWED')}>View job</a><select value={job.state} onChange={event => updateState(job._id, event.target.value)} aria-label="Job status"><option>NEW</option><option>VIEWED</option><option>SAVED</option><option>APPLIED</option><option>REJECTED</option></select></div>
     </article>)}</div>}
   </section>;
 }

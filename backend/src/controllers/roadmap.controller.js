@@ -19,7 +19,7 @@ const generateRoadmap = async (req, res) => {
     if (!missingSkills.length) return res.status(400).json({ error: 'No skill gaps found for this match.' });
     const plan = RoadmapService.build({ targetRole, missingSkills, frequency });
     const filter = jobId ? { userId: req.user.id, targetJobId: jobId } : { userId: req.user.id, targetJobId: { $exists: false } };
-    const roadmap = await CareerRoadmap.findOneAndUpdate(filter, { $set: { targetJobId: jobId || undefined, targetRole, ...plan } }, { new: true, upsert: true, setDefaultsOnInsert: true });
+    const roadmap = await CareerRoadmap.findOneAndUpdate(filter, { $set: { targetJobId: jobId || undefined, targetRole, ...plan } }, { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true });
     res.status(201).json({ roadmap, message: 'Personalized roadmap generated' });
   } catch (error) { console.error('Roadmap generation error:', error.message); res.status(500).json({ error: 'Could not generate roadmap' }); }
 };
@@ -29,7 +29,7 @@ const getRoadmaps = async (req, res) => { res.json({ roadmaps: await CareerRoadm
 const updateSkillStatus = async (req, res) => {
   const allowed = ['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED'];
   if (!allowed.includes(req.body.status)) return res.status(400).json({ error: 'Invalid status' });
-  const roadmap = await CareerRoadmap.findOneAndUpdate({ _id: req.params.roadmapId, userId: req.user.id, 'skills.name': req.params.skillName }, { $set: { 'skills.$.status': req.body.status } }, { new: true });
+  const roadmap = await CareerRoadmap.findOneAndUpdate({ _id: req.params.roadmapId, userId: req.user.id, 'skills.name': req.params.skillName }, { $set: { 'skills.$.status': req.body.status } }, { returnDocument: 'after' });
   if (!roadmap) return res.status(404).json({ error: 'Roadmap skill not found' });
   res.json({ roadmap });
 };
