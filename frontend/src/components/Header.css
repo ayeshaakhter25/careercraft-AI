@@ -61,14 +61,14 @@
   letter-spacing: .01em;
 }
 .hdr-link:hover {
-  color: #f0d98a;           /* gold on hover */
+  color: #f0d98a;
   background: rgba(201,168,76,.12);
   text-decoration: none;
 }
 .hdr-link.active {
-  color: #C9A84C;           /* gold when active */
-  background: rgba(201,168,76,.15);
+  color: #C9A84C;
   font-weight: 700;
+  background: rgba(201,168,76,.15);
   border-bottom: 2px solid #C9A84C;
 }
 

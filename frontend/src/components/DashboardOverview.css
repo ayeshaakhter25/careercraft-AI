@@ -6,6 +6,10 @@
 .dash-page {
   max-width: 1180px;
   margin: 0 auto;
+  background: #eff9ef;
+  border: 1px solid #d8edd7;
+  border-radius: 18px;
+  padding: 1.25rem;
 }
 
 /* ── Greeting ── */
@@ -63,6 +67,10 @@
   transform: translateY(-3px);
   box-shadow: var(--shadow-md);
 }
+.stats-row .stat-card:nth-child(1) { background: #fde8ef; border-color: #f5c9d8; }
+.stats-row .stat-card:nth-child(2) { background: #e7f2ff; border-color: #c8def5; }
+.stats-row .stat-card:nth-child(3) { background: #eee8ff; border-color: #d8ccf7; }
+.stats-row .stat-card:nth-child(4) { background: #fff4d9; border-color: #f1dcaa; }
 .stat-icon-wrap {
   width: 50px; height: 50px;
   border-radius: 50%;
@@ -163,6 +171,10 @@
 }
 .analytics-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:1.25rem; margin-bottom:1.25rem; }
 .analytics-card,.job-statistics { background:var(--card-bg,#fff); border:1px solid var(--card-border,#e2e8f0); border-radius:12px; padding:1.25rem; box-shadow:var(--shadow-sm); position:relative; overflow:hidden; transition:var(--transition); }
+.analytics-grid .analytics-card:nth-child(1) { background:#ffede3; border-color:#f5cdb8; }
+.analytics-grid .analytics-card:nth-child(2) { background:#e8f4ff; border-color:#c7dff4; }
+.analytics-grid .analytics-card:nth-child(3) { background:#f0eaff; border-color:#d8c9f2; }
+.analytics-grid .analytics-card:nth-child(4) { background:#e8f7ed; border-color:#c6e5d0; }
 .analytics-card:hover { transform:translateY(-3px); box-shadow:var(--shadow-md); }
 .analytics-head { display:flex; align-items:center; gap:.6rem; margin-bottom:.75rem; }
 .analytics-icon { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
@@ -176,7 +188,7 @@
 .deco-green { color:#15803d; }
 .deco-gold  { color:#b45309; }
 .deco-blue2 { color:#1d4ed8; }
-.job-statistics { margin-bottom:1.25rem; }
+.job-statistics { margin-bottom:1.25rem; background:#e8f1e7; border-color:#c7dbc4; }
 .job-stats-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-bottom:1.1rem; }
 .card-section-title.no-border { border-bottom:none; padding-bottom:0; margin:0; display:flex; align-items:center; gap:.5rem; }
 .jstat-icon { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; background:#e0e7ff; color:#3b5cc9; }

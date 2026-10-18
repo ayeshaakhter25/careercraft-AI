@@ -26,6 +26,10 @@
   gap: 1rem;
   min-height: 400px;
 }
+.analysis-panel:first-child {
+  background: #fff0e8;
+  border-color: #f3cfbf;
+}
 .panel-title {
   font-size: .85rem;
   font-weight: 700;
@@ -41,18 +45,18 @@
   width: 100%;
   min-height: 320px;
   padding: 1rem;
-  border: 1.5px solid var(--card-border);
+  border: 1.5px solid #f3cfbf;
   border-radius: 8px;
   font-size: .9rem;
   line-height: 1.65;
   color: var(--text-primary);
-  background: var(--page-bg);
+  background: #fffaf7;
   resize: vertical;
   transition: border-color .2s;
 }
 .jd-textarea:focus {
   outline: none;
-  border-color: var(--primary);
+  border-color: #df9e7d;
   background: #fff;
 }
 .jd-textarea::placeholder { color: var(--text-muted); }
@@ -61,9 +65,9 @@
 .cv-dropzone {
   flex: 1;
   min-height: 180px;
-  border: 2px dashed var(--card-border);
+  border: 2px dashed #bcd8f2;
   border-radius: 10px;
-  background: var(--page-bg);
+  background: #edf7ff;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -75,7 +79,7 @@
   text-align: center;
 }
 .cv-dropzone:hover,
-.cv-dropzone.has-file { border-color: var(--primary); background: var(--primary-light); }
+.cv-dropzone.has-file { border-color: #6ba6d8; background: #dcefff; }
 
 .cv-upload-icon, .cv-file-icon { font-size: 2rem; }
 .cv-upload-text, .cv-file-name {
