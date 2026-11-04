@@ -1,0 +1,73 @@
+/* ══════════════════════════════════════════════════════════════
+   Design system layer  –  loaded after every other stylesheet.
+   Language taken from the sign-in screen: light page, large rounded
+   cards with soft navy shadows, pill buttons and inputs, round icon
+   badges, navy with gold accents.
+══════════════════════════════════════════════════════════════ */
+:root {
+  --card-radius: 20px;
+  --card-radius-sm: 14px;
+  --card-edge: #e8edf6;
+  --card-shadow: 0 10px 30px rgba(13, 31, 60, .07);
+  --card-shadow-hover: 0 16px 36px rgba(13, 31, 60, .13);
+  --pill-shadow: 0 3px 12px rgba(26, 58, 107, .08);
+  --gold-gradient: linear-gradient(135deg, #C9A84C 0%, #9d7a2a 100%);
+  --navy-gradient: linear-gradient(135deg, #1e4d8c 0%, #1a3a6b 100%);
+}
+
+/* ── Page canvas: soft circles behind the content, as on the sign-in screen ── */
+.app-main { position: relative; flex: 1; padding: 2rem; background: var(--page-bg); overflow: hidden; }
+/* Fixed to the screen (not the page), so they sit in the same corners on every tab. */
+.app-main::before, .app-main::after { content: ''; position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; }
+.app-main::before { width: 560px; height: 560px; top: -200px; left: -220px; background: radial-gradient(circle at 60% 60%, #dbe5f5 0 55%, #e8eef8 55% 100%); opacity: .55; }
+.app-main::after { width: 520px; height: 520px; bottom: -260px; right: -200px; background: radial-gradient(circle at 40% 40%, #f3e9c9 0 50%, #f9f3e1 50% 100%); opacity: .55; }
+.app-main > * { position: relative; z-index: 1; }
+
+/* ── Cards ── */
+.card, .stat-card, .analytics-card, .job-statistics, .jb-card, .jb-alerts,
+.resource-card, .roadmap-builder, .roadmap-card, .detail-card, .results-card {
+  border-radius: var(--card-radius);
+  border-color: var(--card-edge);
+  box-shadow: var(--card-shadow);
+}
+.roadmap-skill, .sb-row, .ah-row, .saved-resource, .activity-item { border-radius: var(--card-radius-sm); }
+.ah-row { border-color: var(--card-edge); box-shadow: var(--pill-shadow); }
+.jb-card:hover, .resource-card:hover, .stat-card:hover, .analytics-card:hover, .roadmap-skill:hover { box-shadow: var(--card-shadow-hover); }
+
+/* ── Buttons: pills, navy by default and gold on hover ── */
+.btn, .btn-primary, .btn-ghost, .jb-btn, .apply-button, .analyze-btn, .cover-gen-btn,
+.btn-download-pdf, .btn-download-docx, .quick-btn, .style-tab, .results-actions .btn,
+.pd-primary, .pd-secondary, .pd-logout { border-radius: 999px; }
+.btn-primary:hover:not(:disabled), .jb-btn-navy:hover, .pd-primary:hover:not(:disabled),
+.btn-download-pdf:hover:not(:disabled) { background: var(--gold-gradient); color: #fff; box-shadow: 0 8px 20px rgba(201, 168, 76, .4); }
+.btn-ghost, .jb-btn-outline, .btn-download-docx, .pd-secondary { box-shadow: var(--pill-shadow); }
+
+/* ── Inputs ── */
+.themed-select, .jb-score-field input, .pd-field input {
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  box-shadow: var(--pill-shadow);
+}
+.jd-textarea, .cover-editor-textarea, .pd-field textarea { border-radius: 16px; }
+.jd-textarea { box-shadow: var(--pill-shadow); }
+.themed-select:focus, .jb-score-field input:focus, .jd-textarea:focus { border-color: #C9A84C; box-shadow: 0 0 0 3px rgba(201, 168, 76, .2), var(--pill-shadow); }
+
+/* ── Page headings: same weight and gold marker everywhere ── */
+.dash-greeting h2, .jobs-head h2, .roadmap-hero h2, .resources-head h2, .ah-head h2, .analysis-intro h2 {
+  font-size: 1.65rem;
+  letter-spacing: -.01em;
+}
+.jobs-head-icon, .roadmap-head-icon, .res-head-icon, .ah-head-icon, .analysis-intro-icon {
+  background: #fdf8ec;
+  border: 1px solid #f0d98a;
+}
+
+/* ── Smaller pieces ── */
+.toast { border-radius: 14px; }
+.bd-modal, .pd-drawer { border-radius: var(--card-radius) 0 0 var(--card-radius); }
+.bd-modal { border-radius: var(--card-radius); }
+.tag, .jb-state, .sb-weight { border-radius: 999px; }
+.cv-dropzone { border-radius: var(--card-radius-sm); }
+
+/* Resources page skill picker uses the shared pill dropdown */
+.resources-head select.themed-select { min-width: 230px; margin-top: .4rem; text-align: left; text-align-last: left; padding-left: 1.1rem; }

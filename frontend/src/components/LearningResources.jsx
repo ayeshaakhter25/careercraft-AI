@@ -82,7 +82,7 @@ export default function LearningResources({ apiBase, addToast }) {
         </div>
         <label>
           Skill
-          <select value={skill} onChange={event => setSkill(event.target.value)}>
+          <select className="themed-select" value={skill} onChange={event => setSkill(event.target.value)}>
             <option value="">Select a roadmap skill</option>
             {skills.map(item => <option key={item}>{item}</option>)}
           </select>

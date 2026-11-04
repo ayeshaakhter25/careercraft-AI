@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { extractClosingDate, parsePostedAt } = require('../../utils/job-dates');
 
 class SerpApiJobSource {
   constructor() { this.name = 'serpapi-google-jobs'; }
@@ -28,8 +29,9 @@ class SerpApiJobSource {
       || job.related_links?.find(link => link.link)?.link
       || job.apply_link || job.share_link;
     const posted = job.detected_extensions?.posted_at || job.extensions?.find(x => /ago|today|yesterday/i.test(x));
-    return { title: job.title || 'Untitled Job', company: job.company_name || 'Unknown Company', location: job.location || 'Remote', description: job.description || job.job_description || '', salary: job.detected_extensions?.salary || '', source: this.name, jobUrl: apply || `https://www.google.com/search?q=${encodeURIComponent(`${job.title || ''} ${job.company_name || ''} jobs`)}`, externalJobId: String(job.job_id || job.share_link || `${job.title}|${job.company_name}|${job.location}`), postedAt: this.parsePostedAt(posted), fetchedAt: new Date() };
+    const description = job.description || job.job_description || '';
+    const postedAt = parsePostedAt(posted);
+    return { title: job.title || 'Untitled Job', company: job.company_name || 'Unknown Company', location: job.location || 'Remote', description, salary: job.detected_extensions?.salary || '', source: this.name, jobUrl: apply || `https://www.google.com/search?q=${encodeURIComponent(`${job.title || ''} ${job.company_name || ''} jobs`)}`, externalJobId: String(job.job_id || job.share_link || `${job.title}|${job.company_name}|${job.location}`), postedAt, closingDate: extractClosingDate(description, { postedAt }), fetchedAt: new Date() };
   }
-  parsePostedAt(value) { const hours = String(value || '').match(/(\d+)\s*hour/i); if (hours) return new Date(Date.now() - Number(hours[1]) * 3600000); const days = String(value || '').match(/(\d+)\s*day/i); return days ? new Date(Date.now() - Number(days[1]) * 86400000) : undefined; }
 }
 module.exports = SerpApiJobSource;

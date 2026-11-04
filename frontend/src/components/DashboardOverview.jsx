@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './DashboardOverview.css';
+import BreakdownModal, { InfoButton } from './BreakdownModal';
 import { IconDoc, IconTarget, IconBriefcase, IconPlus, IconTrendUp, IconEditSquare, IconBarChart, IconStar, IconClock, IconBolt, IconEye, IconBookmark, IconSend, IconTrash, IconChevronRight } from './DashboardIcons';
 
 const QUOTES = [
@@ -28,6 +29,10 @@ function cleanText(text) {
   return text.replace(/^#+\s*/, '').trim();
 }
 
+function formatDate(value) {
+  return value ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+}
+
 function greeting() {
   const h = new Date().getHours();
   if (h < 12) return 'Good Morning';
@@ -40,11 +45,15 @@ export default function DashboardOverview({ apiBase, stats, recentMatches, onMat
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [breakdownView, setBreakdownView] = useState(null); // 'interview' | 'career' | null
 
   const s = stats || { userName: 'User', cvUploads: 0, avgMatchScore: 0, coversGenerated: 0 };
   const a = s.analytics || { currentScore: s.avgMatchScore || 0, previousScore: 0, scoreImprovement: 0, skillsDone: 0, initialGaps: 0, remainingGaps: 0, skillGapReduction: 0, jobsRecommended: 0, jobsViewed: 0, jobsSaved: 0, jobsApplied: 0, interviewProbability: 0, careerProgress: 0, roadmapProgress: 0, interviewNote: 'Estimate based on currently available information.' };
   const matches = recentMatches || [];
   const quote = QUOTES[new Date().getDate() % QUOTES.length];
+
+  // Analysis details open in a new tab so the dashboard stays where it is.
+  const openAnalysis = (id) => window.open(`/analysis-history/${id}`, '_blank', 'noopener');
 
   const handleDeleteClick = (matchId, jobTitle) => {
     if (!matchId) return;
@@ -115,7 +124,6 @@ export default function DashboardOverview({ apiBase, stats, recentMatches, onMat
               {a.scoreImprovement >= 0 ? '▲' : '▼'} {a.scoreImprovement >= 0 ? '+' : ''}{a.scoreImprovement}% improvement
             </div>
           </div>
-          <IconChevronRight className="stat-chevron" />
         </div>
 
         <div className="stat-card">
@@ -124,7 +132,6 @@ export default function DashboardOverview({ apiBase, stats, recentMatches, onMat
             <div className="stat-val">{a.skillsDone}</div>
             <div className="stat-lbl">Skills Completed</div>
           </div>
-          <IconChevronRight className="stat-chevron" />
         </div>
 
         <div className="stat-card">
@@ -133,7 +140,6 @@ export default function DashboardOverview({ apiBase, stats, recentMatches, onMat
             <div className="stat-val">{a.jobsRecommended}</div>
             <div className="stat-lbl">Jobs Found</div>
           </div>
-          <IconChevronRight className="stat-chevron" />
         </div>
         <div className="stat-card">
           <div className="stat-icon-wrap si-blue"><IconPlus /></div>
@@ -141,7 +147,6 @@ export default function DashboardOverview({ apiBase, stats, recentMatches, onMat
             <div className="stat-val">{a.jobsApplied}</div>
             <div className="stat-lbl">Applications</div>
           </div>
-          <IconChevronRight className="stat-chevron" />
         </div>
       </div>
 
@@ -161,14 +166,14 @@ export default function DashboardOverview({ apiBase, stats, recentMatches, onMat
         </article>
         <article className="analytics-card estimate-card">
           <div className="analytics-head"><span className="analytics-icon ai-gold"><IconBarChart /></span><h3>Interview Probability Indicator</h3></div>
-          <p className="analytics-value">{a.interviewProbability}%</p>
+          <div className="analytics-value-row"><p className="analytics-value">{a.interviewProbability}%</p>{a.interviewBreakdown && <InfoButton label="How is the interview probability calculated?" onClick={() => setBreakdownView('interview')} />}</div>
           <div className="analytics-bar"><i className="bar-gold" style={{ width: `${clampPct(a.interviewProbability)}%` }} /></div>
           <small>{a.interviewNote}</small>
           <IconTrendUp className="analytics-deco deco-gold" />
         </article>
         <article className="analytics-card progress-card">
           <div className="analytics-head"><span className="analytics-icon ai-blue2"><IconStar /></span><h3>Overall Career Progress</h3></div>
-          <p className="analytics-value">{a.careerProgress}%</p>
+          <div className="analytics-value-row"><p className="analytics-value">{a.careerProgress}%</p>{a.careerBreakdown && <InfoButton label="How is overall career progress calculated?" onClick={() => setBreakdownView('career')} />}</div>
           <div className="analytics-bar"><i className="bar-blue" style={{ width: `${clampPct(a.careerProgress)}%` }} /></div>
           <small>Based on match, skill completion, roadmap, and applications.</small>
           <IconTrendUp className="analytics-deco deco-blue2" />
@@ -196,7 +201,7 @@ export default function DashboardOverview({ apiBase, stats, recentMatches, onMat
           <div className="job-stats-header">
             <h3 className="card-section-title no-border"><span className="jstat-icon"><IconClock /></span>Recent Activity</h3>
             {matches.length > 0 && (
-              <button className="link-btn" onClick={() => navigate(`/analysis-history/${matches[0].id}`)}>View All <IconChevronRight width={14} height={14} /></button>
+              <button className="link-btn" onClick={() => navigate('/analysis-history')}>View All <IconChevronRight width={14} height={14} /></button>
             )}
           </div>
           {matches.length === 0 ? (
@@ -206,13 +211,12 @@ export default function DashboardOverview({ apiBase, stats, recentMatches, onMat
               {matches.map((m, i) => {
                 const sc = m.score ?? m.matchScore ?? 0;
                 const title = cleanText(m.jobTitle);
-                const company = cleanText(m.company);
                 return (
-                  <li key={m.id || i} className="activity-item activity-item-clickable" onClick={() => navigate(`/analysis-history/${m.id}`)} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter') navigate(`/analysis-history/${m.id}`); }}>
+                  <li key={m.id || i} className="activity-item activity-item-clickable" onClick={() => openAnalysis(m.id)} role="link" tabIndex={0} onKeyDown={(event) => { if (event.key === 'Enter') openAnalysis(m.id); }}>
                     <span className="activity-icon"><IconBriefcase width={16} height={16} /></span>
                     <div className="activity-info">
                       <span className="activity-title">{title && title !== 'Untitled Job' ? title : `Job ${i + 1}`}</span>
-                      <span className="activity-sub">{company && company !== 'Unknown Company' ? company : 'CareerCraft Analysis'}</span>
+                      <span className="activity-sub">Analyzed on {formatDate(m.createdAt)}</span>
                     </div>
                     <span
                       className="activity-score"
@@ -253,6 +257,23 @@ export default function DashboardOverview({ apiBase, stats, recentMatches, onMat
         </div>
 
       </div>
+
+      {breakdownView === 'interview' && (
+        <BreakdownModal
+          title="Interview Probability Indicator"
+          intro="An estimate built from three factors. Each factor is scored 0-100%, multiplied by its weight, and the points are added up. It is not a guarantee of an interview."
+          breakdown={a.interviewBreakdown}
+          onClose={() => setBreakdownView(null)}
+        />
+      )}
+      {breakdownView === 'career' && (
+        <BreakdownModal
+          title="Overall Career Progress"
+          intro="Your progress combines four factors. Each is scored 0-100%, multiplied by its weight, and the points are added up to the overall figure."
+          breakdown={a.careerBreakdown}
+          onClose={() => setBreakdownView(null)}
+        />
+      )}
 
       {/* Delete Confirmation Modal */}
       {deleteConfirm && (

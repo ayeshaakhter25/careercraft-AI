@@ -4,12 +4,8 @@
    Dashboard Overview  –  Screen 2
 ══════════════════════════════════ */
 .dash-page {
-  max-width: 1180px;
+  max-width: 1136px;
   margin: 0 auto;
-  background: #eff9ef;
-  border: 1px solid #d8edd7;
-  border-radius: 18px;
-  padding: 1.25rem;
 }
 
 /* ── Greeting ── */
@@ -54,7 +50,8 @@
 .stat-card {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  border-radius: var(--radius);
+  border-radius: 14px;
+  overflow: hidden;
   padding: 1.5rem 1.75rem;
   display: flex;
   align-items: center;
@@ -170,25 +167,25 @@
   box-shadow: 0 4px 12px rgba(201, 168, 76, 0.15);
 }
 .analytics-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:1.25rem; margin-bottom:1.25rem; }
-.analytics-card,.job-statistics { background:var(--card-bg,#fff); border:1px solid var(--card-border,#e2e8f0); border-radius:12px; padding:1.25rem; box-shadow:var(--shadow-sm); position:relative; overflow:hidden; transition:var(--transition); }
+.analytics-card,.job-statistics { background:var(--card-bg,#fff); border:1px solid var(--card-border,#e2e8f0); border-radius:12px; padding:.95rem 1.1rem; box-shadow:var(--shadow-sm); position:relative; overflow:hidden; transition:var(--transition); }
 .analytics-grid .analytics-card:nth-child(1) { background:#ffede3; border-color:#f5cdb8; }
 .analytics-grid .analytics-card:nth-child(2) { background:#e8f4ff; border-color:#c7dff4; }
 .analytics-grid .analytics-card:nth-child(3) { background:#f0eaff; border-color:#d8c9f2; }
 .analytics-grid .analytics-card:nth-child(4) { background:#e8f7ed; border-color:#c6e5d0; }
 .analytics-card:hover { transform:translateY(-3px); box-shadow:var(--shadow-md); }
-.analytics-head { display:flex; align-items:center; gap:.6rem; margin-bottom:.75rem; }
+.analytics-head { display:flex; align-items:center; gap:.6rem; margin-bottom:.5rem; }
 .analytics-icon { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
 .ai-blue  { background:linear-gradient(135deg,#dbeafe,#e8eef8); color:#3b5cc9; }
 .ai-green { background:linear-gradient(135deg,#dcfce7,#f0fdf4); color:#15803d; }
 .ai-gold  { background:linear-gradient(135deg,#fef3d0,#fdf0d0); color:#b45309; }
 .ai-blue2 { background:linear-gradient(135deg,#e0e7ff,#eef2ff); color:#4338ca; }
-.analytics-card h3 { margin:0; color:#0d1f3c; font-size:.95rem; }.analytics-card p { color:#64748b; margin:.4rem 0; }.analytics-value { color:#0d1f3c!important; font-size:1.8rem; font-weight:900; }.metric-compare { display:flex; justify-content:space-between; gap:.5rem; color:#64748b; font-size:.85rem; }.metric-compare b { display:block; color:#0d1f3c; font-size:1.1rem; }.metric-positive { color:#15803d!important; font-weight:800; }.metric-negative { color:#b91c1c!important; font-weight:800; }.analytics-bar { height:9px; background:#e2e8f0; border-radius:99px; overflow:hidden; margin:.7rem 0; }.analytics-bar i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#1a3a6b,#c9a84c); }.bar-green { background:linear-gradient(90deg,#22c55e,#4ade80)!important; }.bar-gold { background:linear-gradient(90deg,#c9a84c,#f0d98a)!important; }.bar-blue { background:linear-gradient(90deg,#1a3a6b,#3b82f6)!important; }.estimate-card small,.progress-card small { color:#64748b; line-height:1.35; display:block; }
+.analytics-card h3 { margin:0; color:#0d1f3c; font-size:.95rem; }.analytics-card p { color:#64748b; margin:.4rem 0; }.analytics-value { color:#0d1f3c!important; font-size:1.5rem; margin:.2rem 0!important; font-weight:900; }.metric-compare { display:flex; justify-content:space-between; gap:.5rem; color:#64748b; font-size:.85rem; }.metric-compare b { display:block; color:#0d1f3c; font-size:1.1rem; }.metric-positive { color:#15803d!important; font-weight:800; }.metric-negative { color:#b91c1c!important; font-weight:800; }.analytics-bar { height:9px; background:#e2e8f0; border-radius:99px; overflow:hidden; margin:.7rem 0; }.analytics-bar i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#1a3a6b,#c9a84c); }.bar-green { background:linear-gradient(90deg,#22c55e,#4ade80)!important; }.bar-gold { background:linear-gradient(90deg,#c9a84c,#f0d98a)!important; }.bar-blue { background:linear-gradient(90deg,#1a3a6b,#3b82f6)!important; }.estimate-card small,.progress-card small { color:#64748b; line-height:1.35; display:block; }
 .analytics-deco { position:absolute; right:1rem; bottom:.85rem; opacity:.16; }
 .deco-blue  { color:#4338ca; }
 .deco-green { color:#15803d; }
 .deco-gold  { color:#b45309; }
 .deco-blue2 { color:#1d4ed8; }
-.job-statistics { margin-bottom:1.25rem; background:#e8f1e7; border-color:#c7dbc4; }
+.job-statistics { margin-bottom:1.25rem; background:#fff; border-color:var(--card-border,#dde3ef); border-left:4px solid #C9A84C; }
 .job-stats-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-bottom:1.1rem; }
 .card-section-title.no-border { border-bottom:none; padding-bottom:0; margin:0; display:flex; align-items:center; gap:.5rem; }
 .jstat-icon { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; background:#e0e7ff; color:#3b5cc9; }
@@ -466,3 +463,22 @@
   }
 }
 
+
+/* ── Theme palette: navy + gold only (replaces the pastel pink/blue/purple/green cards) ── */
+.stats-row .stat-card:nth-child(n),
+.analytics-grid .analytics-card:nth-child(n) { background: #fff; border-color: var(--card-border, #dde3ef); }
+.stats-row .stat-card { border-top: 3px solid #C9A84C; }
+.analytics-grid .analytics-card { border-top: 3px solid #1a3a6b; }
+
+.si-blue, .si-green, .ai-blue, .ai-green, .ai-blue2, .jstat-icon, .jm-star, .jm-eye, .jm-save { background: #e8eef8; color: #1a3a6b; }
+.si-orange, .ai-gold, .jm-send { background: #fdf8ec; color: #9d7a2a; }
+.deco-blue, .deco-green, .deco-gold, .deco-blue2 { color: #1a3a6b; opacity: .12; }
+.bar-green { background: linear-gradient(90deg, #1a3a6b, #2e5fa3) !important; }
+.bar-blue { background: linear-gradient(90deg, #1a3a6b, #2e5fa3) !important; }
+.bar-gold { background: linear-gradient(90deg, #C9A84C, #f0d98a) !important; }
+
+/* Heading on one line; the info button sits right after the percentage */
+.analytics-card h3 { font-size: .8rem; white-space: nowrap; }
+.analytics-value-row { display: flex; align-items: center; gap: .5rem; }
+.analytics-value-row .analytics-value { margin: .2rem 0 !important; }
+.analytics-value-row .info-btn { margin-left: 0; }

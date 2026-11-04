@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Results.css';
 import JobMatches from './JobMatches';
+import SectionBreakdown from './SectionBreakdown';
 
 /* ── SVG circular gauge ── */
 function Gauge({ value }) {
@@ -157,6 +158,14 @@ export default function Results({ apiBase, matchResult, skills, extractedText, m
             </div>
 
           </div>
+
+          {/* ── Section-level breakdown ── */}
+          {matchResult.sections?.length > 0 && (
+            <div className="card results-card" style={{ marginBottom: '1.5rem' }}>
+              <h3 className="rc-title">Section-Level Match</h3>
+              <SectionBreakdown sections={matchResult.sections} overall={score} />
+            </div>
+          )}
 
           {/* ── Bottom row (Health + Tips) ── */}
           <div className="results-bottom">

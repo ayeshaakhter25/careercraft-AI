@@ -9,6 +9,7 @@ const SkillService = require('../services/skill.service');
 const Match = require('../models/Match');
 const JobHistory = require('../models/JobHistory');
 const JobSyncService = require('../services/job-sync.service');
+const { extractClosingDate } = require('../utils/job-dates');
 
 const saveJobDescription = async (req, res) => {
     try {
@@ -75,7 +76,10 @@ const getRelevantJobs = async (req, res) => {
         // Manual CV-vs-JD analyses (from the Analysis page) create Match records too,
         // but those aren't real job listings — only show jobs actually fetched from a job source.
         const jobs = matches.filter(match => match.jobId && match.jobId.source !== 'manual').map(match => ({
-            ...match.jobId, matchScore: match.matchScore, matchingSkills: match.matchingSkills,
+            ...match.jobId,
+            // Jobs saved before closing dates were tracked get theirs from the description text.
+            closingDate: match.jobId.closingDate || extractClosingDate(match.jobId.description, { postedAt: match.jobId.postedAt }),
+            matchScore: match.matchScore, matchingSkills: match.matchingSkills,
             missingSkills: match.missingSkills, state: states.get(String(match.jobId._id)) || 'NEW'
         }));
         res.json({ jobs });

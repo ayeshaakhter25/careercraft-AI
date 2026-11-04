@@ -40,7 +40,12 @@ class JobSyncService {
           const existing = await Job.findOne({ source: rawJob.source, externalJobId: rawJob.externalJobId });
           const isNewJob = !existing;
           const job = existing || await Job.create(jobData);
-          if (existing) await Job.updateOne({ _id: job._id }, { $set: { fetchedAt: new Date(), description: rawJob.description, skills } });
+          if (existing) {
+            const refreshed = { fetchedAt: new Date(), description: rawJob.description, skills };
+            if (rawJob.postedAt) refreshed.postedAt = rawJob.postedAt;
+            if (rawJob.closingDate) refreshed.closingDate = rawJob.closingDate;
+            await Job.updateOne({ _id: job._id }, { $set: refreshed });
+          }
           if (isNewJob) newJobs++;
           // Only match this job against the CVs whose skills produced the
           // search that returned it, so unrelated CVs never see irrelevant jobs.

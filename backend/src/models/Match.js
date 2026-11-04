@@ -9,6 +9,8 @@ const matchSchema = new mongoose.Schema({
   missingSkills: [String],
   // MANUAL means the user pasted a JD and deliberately ran Analysis.
   // AUTOMATED is created by the background job matcher.
+  // Per-section breakdown (skills / experience / education) of matchScore.
+  sectionScores: { type: [mongoose.Schema.Types.Mixed], default: [] },
   analysisType: { type: String, enum: ['MANUAL', 'AUTOMATED'], default: 'AUTOMATED' },
   createdAt: { type: Date, default: Date.now }
 });

@@ -1,128 +1,82 @@
-.toast {
+/* Notifications: white cards with a coloured accent, stacked below the header */
+.toast-stack {
   position: fixed;
-  top: 1.5rem;
+  top: 5.25rem;
   right: 1.5rem;
-  max-width: 400px;
-  width: 100%;
-  min-height: 60px;
+  width: 360px;
+  max-width: calc(100vw - 2rem);
   display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.5rem;
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-xl);
-  backdrop-filter: blur(20px);
-  border: 1px solid transparent;
-  transform: translateX(110%);
-  animation: toastSlideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  flex-direction: column;
+  gap: .75rem;
   z-index: 10000;
-  font-weight: 500;
+  pointer-events: none;
 }
 
-.toast--success {
-  background: rgb(16 185 129 / 0.95);
-  border-color: rgb(16 185 129 / 0.3);
-  color: white;
+.toast {
+  --toast-accent: #1a3a6b;
+  --toast-tint: #e8eef8;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  gap: .8rem;
+  padding: .9rem 1rem .9rem .9rem;
+  background: #fff;
+  border: 1px solid var(--card-border, #dde3ef);
+  border-left: 4px solid var(--toast-accent);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(13, 31, 60, .18);
+  color: #0d1f3c;
+  pointer-events: auto;
+  animation: toastIn .28s cubic-bezier(.4, 0, .2, 1);
 }
-
-.toast--error {
-  background: rgb(239 68 68 / 0.95);
-  border-color: rgb(239 68 68 / 0.3);
-  color: white;
-}
-
-.toast--warning {
-  background: rgb(245 158 11 / 0.95);
-  border-color: rgb(245 158 11 / 0.3);
-  color: white;
-}
-
-.toast--info {
-  background: rgb(59 130 246 / 0.95);
-  border-color: rgb(59 130 246 / 0.3);
-  color: white;
-}
+.toast--success { --toast-accent: #15803d; --toast-tint: #dcfce7; }
+.toast--error   { --toast-accent: #b91c1c; --toast-tint: #fee2e2; }
+.toast--warning { --toast-accent: #9d7a2a; --toast-tint: #fdf8ec; }
+.toast--info    { --toast-accent: #1a3a6b; --toast-tint: #e8eef8; }
 
 .toast-icon {
-  font-size: 1.5rem;
   flex-shrink: 0;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--toast-tint);
+  color: var(--toast-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
-
-.toast-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.toast-message {
-  font-size: 1rem;
-  line-height: 1.4;
-}
+.toast-content { flex: 1; min-width: 0; }
+.toast-title { font-size: .85rem; font-weight: 800; color: var(--toast-accent); line-height: 1.3; }
+.toast-message { margin-top: .1rem; font-size: .85rem; line-height: 1.4; color: #3d5275; word-break: break-word; }
 
 .toast-close {
-  background: none;
-  border: none;
-  color: inherit;
-  font-size: 1.5rem;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 0;
-  width: 24px;
-  height: 24px;
+  flex-shrink: 0;
+  width: 24px; height: 24px;
+  border-radius: 6px;
+  color: #94a3b8;
+  font-size: 1.3rem;
+  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
   transition: var(--transition);
-  flex-shrink: 0;
-  opacity: 0.8;
+}
+.toast-close:hover { background: #f1f5fb; color: #0d1f3c; }
+
+.toast-timer {
+  position: absolute;
+  left: 0; bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--toast-accent);
+  opacity: .35;
+  transform-origin: left;
+  animation: toastTimer linear forwards;
 }
 
-.toast-close:hover {
-  background: rgba(255, 255, 255, 0.2);
-  opacity: 1;
-}
+@keyframes toastIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes toastTimer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
-@keyframes toastSlideIn {
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes toastSlideOut {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(110%);
-  }
-}
-
-/* Multiple toasts stacking */
-.toast:nth-child(2) { top: calc(1.5rem + 70px); }
-.toast:nth-child(3) { top: calc(1.5rem + 140px); }
-.toast:nth-child(4) { top: calc(1.5rem + 210px); }
-
-/* Responsive */
 @media (max-width: 640px) {
-  .toast {
-    left: 1rem;
-    right: 1rem;
-    max-width: none;
-    top: auto;
-    bottom: 1rem;
-  }
-
-  .toast:nth-child(2),
-  .toast:nth-child(3),
-  .toast:nth-child(4) {
-    bottom: calc(1rem + 80px);
-  }
+  .toast-stack { left: 1rem; right: 1rem; width: auto; top: 4.5rem; }
 }
-
-/* Dark mode */
-@media (prefers-color-scheme: dark) {
-  .toast {
-    backdrop-filter: blur(20px);
-  }
-}
-

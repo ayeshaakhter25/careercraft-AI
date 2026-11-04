@@ -32,7 +32,7 @@ app.use(cors({
     origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173',
     credentials: true
 }));
-app.use(bodyParser.json());
+app.use(bodyParser.json({ limit: '1mb' })); // profile pictures arrive as small data URLs
 app.use(bodyParser.urlencoded({ extended: true }));
 
 // Serve uploaded files
