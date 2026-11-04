@@ -53,7 +53,7 @@ class JobSyncService {
             const result = SkillService.calculateMatchScore(cv.skills || [], skills);
             await Match.updateOne({ userId: cv.userId, cvId: cv._id, jobId: job._id }, { $set: { matchScore: result.matchScore, matchingSkills: result.matchingSkills, missingSkills: result.missingSkills } }, { upsert: true });
             await JobHistory.updateOne({ userId: cv.userId, jobId: job._id }, { $setOnInsert: { state: 'NEW' } }, { upsert: true });
-            const user = await User.findById(cv.userId).select('email notificationPreferences');
+            const user = await User.findById(cv.userId).select('name email notificationPreferences');
             // The notification service prevents duplicate SENT messages. Calling it
             // here also allows existing, previously un-notified matches to alert a
             // newly created account once SMTP has been configured.

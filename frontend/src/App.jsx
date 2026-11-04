@@ -195,7 +195,6 @@ export default function App() {
       <Route path="/cover" element={wrap(
         <CoverLetter
           apiBase={apiBase}
-          uploadedFilename={uploadedFilename}
           jdFilename={jdFilename}
           addToast={addToast}
         />

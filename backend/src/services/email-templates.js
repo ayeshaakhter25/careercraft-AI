@@ -107,4 +107,113 @@ function passwordResetEmail({ name, otp, ttlMinutes }) {
   };
 }
 
-module.exports = { passwordResetEmail, escapeHtml };
+const DAY = 86400000;
+const SAFE_URL = /^https?:\/\//i;
+const fmtDate = (date, timeZone) => new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone });
+
+const chips = (items, background, color) => items.map(item =>
+  `<span style="display:inline-block;margin:0 6px 8px 0;padding:5px 12px;border-radius:999px;background-color:${background};color:${color};font-family:${FONT};font-size:12px;line-height:16px;font-weight:600;">${escapeHtml(item)}</span>`
+).join('');
+
+const label = text => `<div style="font-family:${FONT};font-size:11px;line-height:14px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#7a90b0;margin-bottom:6px;">${text}</div>`;
+
+/**
+ * New high-match job alert.
+ * @param {{name: string, job: object, match: {matchScore: number, matchingSkills: string[], missingSkills: string[]}, closingDate?: Date}} input
+ */
+function jobAlertEmail({ name, job, match, closingDate }) {
+  const firstName = escapeHtml(String(name || '').trim().split(/\s+/)[0] || 'there');
+  const score = Math.round(match.matchScore);
+  const tone = score >= 70 ? { bg: '#dcfce7', fg: '#15803d' } : score >= 45 ? { bg: '#fef3c7', fg: '#b45309' } : { bg: '#fee2e2', fg: '#b91c1c' };
+  const url = SAFE_URL.test(job.jobUrl || '') ? job.jobUrl : `https://www.google.com/search?q=${encodeURIComponent(`${job.title} ${job.company} jobs`)}`;
+  const matching = (match.matchingSkills || []).slice(0, 12);
+  const missing = (match.missingSkills || []).slice(0, 8);
+
+  const posted = job.postedAt ? fmtDate(job.postedAt) : 'Not specified';
+  let closing = 'Not specified';
+  let closingNote = '';
+  if (closingDate) {
+    closing = fmtDate(closingDate, 'UTC');
+    const now = new Date();
+    const closeDay = Date.UTC(new Date(closingDate).getUTCFullYear(), new Date(closingDate).getUTCMonth(), new Date(closingDate).getUTCDate());
+    const daysLeft = Math.round((closeDay - Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) / DAY);
+    if (daysLeft < 0) closingNote = 'Closed';
+    else if (daysLeft === 0) closingNote = 'Closes today';
+    else closingNote = `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`;
+  }
+  const urgent = closingNote && /today|^[1-3] day/.test(closingNote);
+
+  const body = `
+              <h1 style="margin:0 0 8px 0;font-size:24px;line-height:30px;font-weight:800;color:#0d1f3c;">A new job matches your CV</h1>
+              <p style="margin:0 0 24px 0;font-size:15px;line-height:24px;color:#3d5275;">Hi ${firstName}, we found a role that fits your skills.</p>
+
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;background-color:#f8fafd;border:1px solid #e8edf6;border-radius:14px;">
+                <tr>
+                  <td style="padding:22px 22px 18px 22px;">
+                    <div style="font-size:19px;line-height:26px;font-weight:800;color:#0d1f3c;">${escapeHtml(job.title)}</div>
+                    <div style="margin-top:4px;font-size:14px;line-height:20px;color:#3d5275;"><strong>${escapeHtml(job.company)}</strong>${job.location ? ` &middot; ${escapeHtml(job.location)}` : ''}</div>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:0 22px 20px 22px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #e8edf6;">
+                      <tr>
+                        <td width="33%" valign="top" style="padding-top:16px;">
+                          ${label('Match')}
+                          <span style="display:inline-block;padding:5px 14px;border-radius:999px;background-color:${tone.bg};color:${tone.fg};font-size:16px;line-height:20px;font-weight:800;">${score}%</span>
+                        </td>
+                        <td width="33%" valign="top" style="padding-top:16px;">
+                          ${label('Posted')}
+                          <div style="font-size:14px;line-height:20px;font-weight:600;color:#0d1f3c;">${escapeHtml(posted)}</div>
+                        </td>
+                        <td width="34%" valign="top" style="padding-top:16px;">
+                          ${label('Closes')}
+                          <div style="font-size:14px;line-height:20px;font-weight:600;color:#0d1f3c;">${escapeHtml(closing)}</div>
+                          ${closingNote ? `<div style="margin-top:2px;font-size:12px;line-height:16px;font-weight:700;color:${urgent ? '#b91c1c' : '#15803d'};">${escapeHtml(closingNote)}</div>` : ''}
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              ${matching.length ? `<div style="margin:0 0 18px 0;">${label('Skills you have')}${chips(matching, '#dcfce7', '#166534')}</div>` : ''}
+              ${missing.length ? `<div style="margin:0 0 24px 0;">${label('Skills to build')}${chips(missing, '#fdf8ec', '#9d7a2a')}</div>` : ''}
+
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;">
+                <tr>
+                  <td align="center" bgcolor="#1a3a6b" style="background-color:#1a3a6b;border-radius:999px;">
+                    <a href="${escapeHtml(url)}" target="_blank" style="display:inline-block;padding:14px 34px;font-family:${FONT};font-size:15px;line-height:20px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:999px;">View job</a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 20px 0;font-size:13px;line-height:20px;color:#7a90b0;">You're receiving this because job alerts are on for your account. You can change the minimum match or turn alerts off on the Jobs page.</p>`;
+
+  const text = [
+    `Hi ${String(name || '').trim().split(/\s+/)[0] || 'there'},`,
+    '',
+    'A new job matches your CV:',
+    '',
+    job.title,
+    `${job.company}${job.location ? ` - ${job.location}` : ''}`,
+    `Match: ${score}%`,
+    `Posted: ${posted}`,
+    `Closes: ${closing}${closingNote ? ` (${closingNote})` : ''}`,
+    '',
+    `Skills you have: ${matching.join(', ') || 'none identified'}`,
+    `Skills to build: ${missing.join(', ') || 'none'}`,
+    '',
+    `View job: ${url}`,
+    '',
+    '- Career Craft',
+  ].join('\n');
+
+  return {
+    subject: `New ${score}% match: ${job.title} at ${job.company}`,
+    html: layout({ preheader: `${job.title} at ${job.company} is a ${score}% match for your CV.`, body }),
+    text,
+  };
+}
+
+module.exports = { passwordResetEmail, jobAlertEmail, escapeHtml };

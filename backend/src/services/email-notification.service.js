@@ -1,10 +1,7 @@
 const nodemailer = require('nodemailer');
 const Notification = require('../models/Notification');
 const { extractClosingDate } = require('../utils/job-dates');
-const { passwordResetEmail } = require('./email-templates');
-
-// Closing dates are stored as UTC end-of-day, so they are formatted in UTC to keep the calendar day.
-const formatDate = (date, timeZone) => date ? new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone }) : null;
+const { passwordResetEmail, jobAlertEmail } = require('./email-templates');
 
 class EmailNotificationService {
   static transporter() {
@@ -34,16 +31,13 @@ class EmailNotificationService {
       return { skipped: true, reason: 'SMTP is not configured' };
     }
 
-    const strong = (match.matchingSkills || []).join(', ') || 'No skills identified';
-    const missing = (match.missingSkills || []).join(', ') || 'None';
     const closingDate = job.closingDate || extractClosingDate(job.description, { postedAt: job.postedAt });
-    const dates = `Posted: ${formatDate(job.postedAt) || 'Not specified'}\nClosing: ${formatDate(closingDate, 'UTC') || 'Not specified'}`;
     try {
+      const { subject, html, text } = jobAlertEmail({ name: user.name, job, match, closingDate });
       await transporter.sendMail({
         from: process.env.EMAIL_FROM || process.env.SMTP_USER,
         to: user.email,
-        subject: `🎯 New ${match.matchScore}% Match Job Found!`,
-        text: `${job.title}\n${job.company}\n${job.location}\n${dates}\n\nMatch Score: ${match.matchScore}%\n\nStrong Skills: ${strong}\nMissing: ${missing}\n\nView Job: ${job.jobUrl || 'Link unavailable'}`
+        subject, html, text
       });
       await this.recordOutcome(previous, { userId: user._id, jobId: job._id, channel: 'EMAIL', status: 'SENT', matchScore: match.matchScore, error: undefined });
       return { sent: true };

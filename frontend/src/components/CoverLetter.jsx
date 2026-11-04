@@ -9,7 +9,9 @@ const STYLES = [
   { key: 'short',       label: 'Short' },
 ];
 
-export default function CoverLetter({ uploadedFilename, jdFilename, addToast, apiBase }) {
+const openProfile = () => window.dispatchEvent(new Event('open-profile'));
+
+export default function CoverLetter({ jdFilename, addToast, apiBase }) {
   const [activeStyle, setActiveStyle]   = useState('technical');
   const [letter, setLetter]             = useState('');
   const [loading, setLoading]           = useState(false);
@@ -19,6 +21,20 @@ export default function CoverLetter({ uploadedFilename, jdFilename, addToast, ap
   // 'job:<id>' for a fetched job, 'jd' for the description pasted on the Analysis page
   const [target, setTarget]             = useState(searchParams.get('jobId') ? `job:${searchParams.get('jobId')}` : (jdFilename ? 'jd' : ''));
   const [generatedFor, setGeneratedFor] = useState(null);
+  // The CV on the user's profile: undefined while loading, null when none has been added.
+  const [cv, setCv]                     = useState(undefined);
+
+  useEffect(() => {
+    const load = () => {
+      fetch(`${apiBase}/api/users/cv`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
+        .then(res => (res.ok ? res.json() : { cv: null }))
+        .then(data => setCv(data.cv))
+        .catch(() => setCv(null));
+    };
+    load();
+    window.addEventListener('profile-cv-changed', load);
+    return () => window.removeEventListener('profile-cv-changed', load);
+  }, [apiBase]);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -31,7 +47,7 @@ export default function CoverLetter({ uploadedFilename, jdFilename, addToast, ap
   const selectedJob = target.startsWith('job:') ? jobs.find(j => j._id === target.slice(4)) : null;
 
   const generate = async () => {
-    if (!uploadedFilename) { addToast('Upload a CV first', 'warning'); return; }
+    if (cv === null)        { addToast('Add your CV to your profile first', 'warning'); openProfile(); return; }
     if (!target)            { addToast('Choose the job this cover letter is for', 'warning'); return; }
     setLoading(true);
     try {
@@ -43,7 +59,6 @@ export default function CoverLetter({ uploadedFilename, jdFilename, addToast, ap
           'Authorization': token ? `Bearer ${token}` : ''
         },
         body: JSON.stringify({
-          resumeFile: uploadedFilename,
           ...(target.startsWith('job:') ? { jobId: target.slice(4) } : { jobFile: jdFilename }),
           style: activeStyle
         })
@@ -55,6 +70,7 @@ export default function CoverLetter({ uploadedFilename, jdFilename, addToast, ap
         if (data.fallback) addToast(data.note || 'AI unavailable - a template letter was generated', 'warning');
         else addToast(`Cover letter generated for ${data.job?.title || 'this job'}`, 'success');
       } else {
+        if (data.code === 'NO_CV') { setCv(null); openProfile(); }
         addToast(data.error || 'Generation failed', 'error');
       }
     } catch {
@@ -108,6 +124,27 @@ export default function CoverLetter({ uploadedFilename, jdFilename, addToast, ap
 
   return (
     <div className="cover-page">
+
+      {/* ── CV in use (from the profile) ── */}
+      <div className="card cover-card cover-cv">
+        <div className="cover-cv-main">
+          <span className="cover-cv-icon" aria-hidden="true">📄</span>
+          <div className="cover-cv-text">
+            <span className="cover-section-title">Your CV</span>
+            {cv === undefined ? (
+              <span className="cover-cv-name">Loading…</span>
+            ) : cv ? (
+              <>
+                <span className="cover-cv-name" title={cv.originalName}>{cv.originalName}</span>
+                <span className="cover-cv-meta">From your profile · used for every cover letter</span>
+              </>
+            ) : (
+              <span className="cover-cv-name cover-cv-missing">No CV on your profile yet. Add one to generate cover letters.</span>
+            )}
+          </div>
+        </div>
+        <button type="button" className="btn-download-docx" onClick={openProfile}>{cv ? 'Change CV' : 'Add CV'}</button>
+      </div>
 
       {/* ── Target job ── */}
       <div className="card cover-card">

@@ -3,17 +3,16 @@ const GroqService = require('../services/groq.service');
 const SkillService = require('../services/skill.service');
 const ResumeService = require('../services/resume.service');
 const JobService = require('../services/job.service');
-const CV = require('../models/CV');
+const ProfileCvService = require('../services/profile-cv.service');
 const Job = require('../models/Job');
 const Match = require('../models/Match');
 
 const STYLES = ['technical', 'achievement', 'creative', 'short'];
 
-// Loads the CV the user picked, or their most recent one.
-const loadCv = async (userId, resumeFile) => {
-  const filter = { userId };
-  if (resumeFile) filter.filename = path.basename(String(resumeFile));
-  const cv = await CV.findOne(filter).sort({ uploadedAt: -1 }).lean();
+// Always the CV on the user's profile (their latest upload if they never chose one),
+// so replacing it there changes every future letter.
+const loadCv = async (userId) => {
+  const cv = await ProfileCvService.getEffectiveCv(userId);
   if (!cv) return null;
   let text = cv.extractedText || '';
   if (!text || text.startsWith('No text could be extracted')) {
@@ -52,11 +51,11 @@ const loadJob = async (userId, { jobId, jobFile, jobTitle, company }) => {
  */
 const generateCoverLetter = async (req, res) => {
   try {
-    const { resumeFile, jobId, jobFile, style = 'technical' } = req.body;
+    const { jobId, jobFile, style = 'technical' } = req.body;
     if (!jobId && !jobFile) return res.status(400).json({ error: 'Choose a job (jobId) or provide a saved job description (jobFile).' });
 
-    const cv = await loadCv(req.user.id, resumeFile);
-    if (!cv) return res.status(404).json({ error: 'No CV found. Upload your CV first.' });
+    const cv = await loadCv(req.user.id);
+    if (!cv) return res.status(404).json({ code: 'NO_CV', error: 'Add your CV to your profile first. Click your name at the top right, then upload it under My CV.' });
     const job = await loadJob(req.user.id, req.body);
     if (!job || !job.description) return res.status(404).json({ error: 'Job not found or it has no description.' });
     job.company = (job.company && job.company !== 'Unknown Company') ? job.company : 'your organisation';

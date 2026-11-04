@@ -176,3 +176,13 @@
 .btn-download-pdf:disabled,
 .btn-download-docx:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 
+
+/* CV in use */
+.cover-cv { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.cover-cv-main { display: flex; align-items: center; gap: .9rem; min-width: 0; }
+.cover-cv-icon { width: 42px; height: 42px; border-radius: 50%; background: #e8eef8; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+.cover-cv-text { display: flex; flex-direction: column; min-width: 0; }
+.cover-cv-text .cover-section-title { margin: 0 0 .15rem; }
+.cover-cv-name { font-weight: 700; color: #0d1f3c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cover-cv-meta { font-size: .8rem; color: #64748b; }
+.cover-cv-missing { white-space: normal; color: #9d7a2a; }

@@ -45,6 +45,40 @@ export default function ProfileDrawer({ apiBase, profile, onProfileChange, onLog
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  // The CV kept on the profile: undefined while loading, null when there is none.
+  const cvRef = useRef(null);
+  const [cv, setCv] = useState(undefined);
+  const [cvBusy, setCvBusy] = useState(false);
+
+  useEffect(() => {
+    fetch(`${apiBase}/api/users/cv`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
+      .then(res => (res.ok ? res.json() : { cv: null }))
+      .then(data => setCv(data.cv))
+      .catch(() => setCv(null));
+  }, [apiBase]);
+
+  const chooseCv = async event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!/.(pdf|docx)$/i.test(file.name)) { addToast?.('Please choose a PDF or DOCX file.', 'warning'); return; }
+    if (file.size > 10 * 1024 * 1024) { addToast?.('That file is over 10 MB.', 'warning'); return; }
+    setCvBusy(true);
+    try {
+      const body = new FormData();
+      body.append('cv', file);
+      const res = await fetch(`${apiBase}/api/users/cv`, { method: 'POST', headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }, body });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 404) throw new Error('The server does not support CV uploads here yet. Restart the backend and try again.');
+      if (!res.ok) throw new Error(data.message || data.error || `Upload failed (${res.status})`);
+      setCv(data.cv);
+      window.dispatchEvent(new Event('profile-cv-changed')); // lets open pages refresh the CV they show
+      addToast?.(data.message || 'CV updated', 'success');
+    } catch (error) {
+      addToast?.(error.message || 'Could not upload your CV', 'error');
+    } finally { setCvBusy(false); }
+  };
+
   const choosePhoto = async event => {
     const file = event.target.files[0];
     event.target.value = '';
@@ -120,6 +154,28 @@ export default function ProfileDrawer({ apiBase, profile, onProfileChange, onLog
             </div>
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={choosePhoto} />
           </div>
+
+          <section className="pd-cv" aria-label="My CV">
+            <div className="pd-cv-title">My CV</div>
+            {cv === undefined ? (
+              <p className="pd-cv-note">Loading…</p>
+            ) : cv ? (
+              <div className="pd-cv-card">
+                <span className="pd-cv-icon" aria-hidden="true">📄</span>
+                <div className="pd-cv-info">
+                  <b title={cv.originalName}>{cv.originalName}</b>
+                  <small>Added {new Date(cv.uploadedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · {cv.skillsCount} skills found</small>
+                </div>
+              </div>
+            ) : (
+              <p className="pd-cv-note">No CV added yet. Add one to generate cover letters.</p>
+            )}
+            <button type="button" className="pd-secondary pd-block" onClick={() => cvRef.current.click()} disabled={cvBusy}>
+              {cvBusy ? 'Uploading…' : cv ? 'Replace CV' : 'Upload CV'}
+            </button>
+            <small className="pd-cv-note">Used for every cover letter you generate. PDF or DOCX, up to 10 MB.</small>
+            <input ref={cvRef} type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={chooseCv} />
+          </section>
 
           {editing ? (
             <form className="pd-form" id="pd-profile-form" onSubmit={saveProfile}>

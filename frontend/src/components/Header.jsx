@@ -10,6 +10,13 @@ export default function Header({ user, onLogout, apiBase, addToast }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [profile, setProfile] = useState({ name: user?.name || 'User', email: user?.email || '', avatar: '' });
 
+  // Other pages (e.g. Cover Letter) can ask for the profile drawer to open.
+  useEffect(() => {
+    const open = () => setDrawerOpen(true);
+    window.addEventListener('open-profile', open);
+    return () => window.removeEventListener('open-profile', open);
+  }, []);
+
   // The stored session only has name and email; the picture and join date come from the server.
   useEffect(() => {
     if (!apiBase) return;

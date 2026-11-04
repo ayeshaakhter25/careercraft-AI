@@ -3,6 +3,11 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const EmailNotificationService = require('../services/email-notification.service');
+const ProfileCvService = require('../services/profile-cv.service');
+const ResumeService = require('../services/resume.service');
+const JobSyncService = require('../services/job-sync.service');
+const CV = require('../models/CV');
+const path = require('path');
 
 // @desc    Register new user
 // @route   POST /api/users/register
@@ -115,6 +120,43 @@ const updateProfile = async (req, res) => {
   res.json(publicProfile(user));
 };
 
+// @desc    The CV on the user's profile
+// @route   GET /api/users/cv
+const getProfileCv = async (req, res) => {
+  res.json({ cv: ProfileCvService.describe(await ProfileCvService.getEffectiveCv(req.user._id)) });
+};
+
+// @desc    Add or replace the CV on the profile
+// @route   POST /api/users/cv   (multipart field "cv")
+const setProfileCv = async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ message: 'Choose a PDF or DOCX file to upload.' });
+    const filePath = path.join(__dirname, '../../uploads', req.file.filename);
+    const { text, skills } = await ResumeService.extractResumeWithSkills(filePath);
+    if (!text || !text.trim()) return res.status(400).json({ message: 'No text could be read from that file. Use a text-based PDF or a DOCX.' });
+
+    const cv = await CV.create({
+      userId: req.user._id,
+      filename: req.file.filename,
+      originalName: req.file.originalname,
+      filePath,
+      extractedText: text,
+      skills,
+      fileSize: req.file.size,
+      mimeType: req.file.mimetype
+    });
+    await User.updateOne({ _id: req.user._id }, { $set: { profileCv: cv._id } });
+
+    // New CV, new skills: refresh job matches in the background without holding up the response.
+    JobSyncService.sync({ userId: req.user._id }).catch(error => console.error('Job sync after CV change failed:', error.message));
+
+    res.status(201).json({ cv: ProfileCvService.describe(cv.toObject()), message: 'CV updated. It will be used for your cover letters.' });
+  } catch (error) {
+    console.error('Profile CV upload error:', error.message);
+    res.status(500).json({ message: 'Could not process that CV. Please try another file.' });
+  }
+};
+
 // @desc    Set the profile picture
 // @route   PUT /api/users/avatar
 const updateAvatar = async (req, res) => {
@@ -207,5 +249,5 @@ const resetPassword = async (req, res) => {
   }
 };
 
-module.exports = { forgotPassword, resetPassword, registerUser, loginUser, getNotificationPreferences, updateNotificationPreferences, getProfile, updateAvatar, removeAvatar, updateProfile };
+module.exports = { forgotPassword, resetPassword, registerUser, loginUser, getNotificationPreferences, updateNotificationPreferences, getProfile, updateAvatar, removeAvatar, updateProfile, getProfileCv, setProfileCv };
 

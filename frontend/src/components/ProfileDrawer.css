@@ -52,3 +52,12 @@
 .pd-secondary:hover:not(:disabled) { border-color: #C9A84C; }
 .pd-primary:disabled, .pd-secondary:disabled { opacity: .6; cursor: not-allowed; }
 .pd-block { width: 100%; }
+
+/* My CV */
+.pd-cv { display: flex; flex-direction: column; gap: .6rem; padding: 1rem; border: 1px solid #e8edf6; border-radius: 16px; background: #f8fafd; }
+.pd-cv-title { font-size: .72rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: .06em; }
+.pd-cv-card { display: flex; align-items: center; gap: .75rem; padding: .7rem .8rem; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
+.pd-cv-icon { width: 36px; height: 36px; border-radius: 50%; background: #e8eef8; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.pd-cv-info { min-width: 0; display: flex; flex-direction: column; }
+.pd-cv-info b { color: #0d1f3c; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pd-cv-info small, .pd-cv-note { color: #64748b; font-size: .78rem; margin: 0; }

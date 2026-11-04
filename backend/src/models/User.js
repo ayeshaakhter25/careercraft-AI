@@ -7,6 +7,8 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true },
   // Profile picture stored as a small (resized client-side) image data URL.
   avatar: { type: String, default: '' },
+  // The CV kept on the profile; used for cover letters until the user replaces it.
+  profileCv: { type: mongoose.Schema.Types.ObjectId, ref: 'CV' },
   // Password-reset one-time code (stored hashed, never returned by queries by default).
   resetOtpHash: { type: String, select: false },
   resetOtpExpires: { type: Date, select: false },
