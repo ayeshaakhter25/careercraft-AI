@@ -199,6 +199,7 @@ export default function App() {
           uploadedFilename={uploadedFilename}
           jdFilename={jdFilename}
           matchResult={matchResult}
+          extractedText={extractedText}
           addToast={addToast}
         />
       )} />

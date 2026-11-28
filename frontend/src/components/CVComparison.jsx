@@ -7,6 +7,7 @@ export default function CVComparison({
   uploadedFilename,
   jdFilename,
   matchResult,
+  extractedText,
   addToast
 }) {
   const navigate = useNavigate();
@@ -14,15 +15,19 @@ export default function CVComparison({
   const [originalCV, setOriginalCV] = useState('');
   const [improvedCV, setImprovedCV] = useState('');
   const [suggestions, setSuggestions] = useState([]);
-  const [activeTab, setActiveTab] = useState('comparison'); // 'comparison' or 'suggestions'
+  const [activeTab, setActiveTab] = useState('comparison');
   const [stats, setStats] = useState(null);
 
-  // Load improved CV when component mounts
+  // Load CV text when component mounts
   useEffect(() => {
-    if (matchResult?.extractedText) {
+    // Try to get CV text from extractedText prop first (passed from parent)
+    if (extractedText) {
+      setOriginalCV(extractedText);
+    } else if (matchResult?.extractedText) {
+      // Fallback: try from matchResult
       setOriginalCV(matchResult.extractedText);
     }
-  }, [matchResult]);
+  }, [extractedText, matchResult]);
 
   const generateImprovedCV = async () => {
     if (!uploadedFilename) {
