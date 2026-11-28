@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './CVComparison.css';
+import html2pdf from 'html2pdf.js';
 
 export default function CVComparison({
   apiBase,
@@ -93,6 +94,20 @@ export default function CVComparison({
     addToast('📥 Download started', 'success');
   };
 
+  const downloadAsPdf = (text, filename) => {
+    const element = document.createElement('div');
+    element.innerHTML = `<pre style="font-family:Calibri,sans-serif;font-size:12pt;line-height:1.5;white-space:pre-wrap;word-wrap:break-word;">${text.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>`;
+    const opt = {
+      margin: 10,
+      filename: filename,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2 },
+      jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+    };
+    html2pdf().set(opt).from(element).save();
+    addToast('📥 PDF download started', 'success');
+  };
+
   const handleDownloadOriginalTxt = () => {
     downloadAsText(originalCV, 'cv-original.txt');
   };
@@ -101,12 +116,20 @@ export default function CVComparison({
     downloadAsDoc(originalCV, 'cv-original.doc');
   };
 
+  const handleDownloadOriginalPdf = () => {
+    downloadAsPdf(originalCV, 'cv-original.pdf');
+  };
+
   const handleDownloadImprovedTxt = () => {
     downloadAsText(improvedCV, 'cv-improved.txt');
   };
 
   const handleDownloadImprovedDoc = () => {
     downloadAsDoc(improvedCV, 'cv-improved.doc');
+  };
+
+  const handleDownloadImprovedPdf = () => {
+    downloadAsPdf(improvedCV, 'cv-improved.pdf');
   };
 
   if (!originalCV) {
@@ -199,14 +222,21 @@ export default function CVComparison({
                       onClick={handleDownloadOriginalTxt}
                       title="Download as text file"
                     >
-                      ⬇️ TXT
+                      TXT
                     </button>
                     <button
                       className="btn btn-small btn-ghost"
                       onClick={handleDownloadOriginalDoc}
                       title="Download as Word document"
                     >
-                      ⬇️ DOC
+                      DOC
+                    </button>
+                    <button
+                      className="btn btn-small btn-ghost"
+                      onClick={handleDownloadOriginalPdf}
+                      title="Download as PDF"
+                    >
+                      PDF
                     </button>
                   </div>
                 </div>
@@ -227,14 +257,21 @@ export default function CVComparison({
                       onClick={handleDownloadImprovedTxt}
                       title="Download as text file"
                     >
-                      ⬇️ TXT
+                      TXT
                     </button>
                     <button
                       className="btn btn-small btn-primary"
                       onClick={handleDownloadImprovedDoc}
                       title="Download as Word document"
                     >
-                      ⬇️ DOC
+                      DOC
+                    </button>
+                    <button
+                      className="btn btn-small btn-primary"
+                      onClick={handleDownloadImprovedPdf}
+                      title="Download as PDF"
+                    >
+                      PDF
                     </button>
                   </div>
                 </div>
