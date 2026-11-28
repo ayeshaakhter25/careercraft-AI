@@ -1,0 +1,248 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import './CVComparison.css';
+
+export default function CVComparison({
+  apiBase,
+  uploadedFilename,
+  jdFilename,
+  matchResult,
+  addToast
+}) {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [originalCV, setOriginalCV] = useState('');
+  const [improvedCV, setImprovedCV] = useState('');
+  const [suggestions, setSuggestions] = useState([]);
+  const [activeTab, setActiveTab] = useState('comparison'); // 'comparison' or 'suggestions'
+  const [stats, setStats] = useState(null);
+
+  // Load improved CV when component mounts
+  useEffect(() => {
+    if (matchResult?.extractedText) {
+      setOriginalCV(matchResult.extractedText);
+    }
+  }, [matchResult]);
+
+  const generateImprovedCV = async () => {
+    if (!uploadedFilename) {
+      addToast('No CV file found', 'error');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${apiBase}/api/cv-improvement`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : ''
+        },
+        body: JSON.stringify({
+          resumeFile: uploadedFilename,
+          jobFile: jdFilename,
+          jobDesc: matchResult?.jobDescription
+        })
+      });
+
+      const data = await res.json();
+      if (res.ok) {
+        setImprovedCV(data.improvedCV);
+        setSuggestions(data.suggestions || []);
+        setStats(data.stats);
+        addToast('✨ Improved CV generated!', 'success');
+      } else {
+        addToast(data.error || 'Failed to generate improved CV', 'error');
+      }
+    } catch (err) {
+      console.error('Error:', err);
+      addToast('Network error. Please try again.', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const downloadCV = (text, filename) => {
+    const element = document.createElement('a');
+    element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(text));
+    element.setAttribute('download', filename);
+    element.style.display = 'none';
+    document.body.appendChild(element);
+    element.click();
+    document.body.removeChild(element);
+    addToast('📥 Download started', 'success');
+  };
+
+  const handleDownloadOriginal = () => {
+    downloadCV(originalCV, 'cv-original.txt');
+  };
+
+  const handleDownloadImproved = () => {
+    downloadCV(improvedCV, 'cv-improved.txt');
+  };
+
+  if (!originalCV) {
+    return (
+      <div className="cv-comparison-empty">
+        <div className="empty-icon">📄</div>
+        <h3>No CV to compare</h3>
+        <p>Go back to Analysis to upload a CV first.</p>
+        <button className="btn btn-primary" onClick={() => navigate('/analysis')}>
+          Go to Analysis
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="cv-comparison-page">
+      {/* Header */}
+      <div className="cv-comp-header">
+        <h2>✨ CV Optimization</h2>
+        <p>Compare your original CV with an AI-improved version tailored to the job</p>
+      </div>
+
+      {/* Stats Banner */}
+      {stats && (
+        <div className="stats-banner">
+          <div className="stat-item">
+            <span className="stat-label">Matching Skills</span>
+            <span className="stat-value">{stats.matchingSkills}</span>
+          </div>
+          <div className="stat-item">
+            <span className="stat-label">Missing Skills</span>
+            <span className="stat-value">{stats.missingSkills}</span>
+          </div>
+          <div className="stat-item">
+            <span className="stat-label">Original Length</span>
+            <span className="stat-value">{stats.originalLength} chars</span>
+          </div>
+          <div className="stat-item">
+            <span className="stat-label">Improved Length</span>
+            <span className="stat-value">{stats.improvedLength} chars</span>
+          </div>
+        </div>
+      )}
+
+      {/* Generate Button */}
+      {!improvedCV && (
+        <div className="generate-section">
+          <button
+            className="btn btn-primary btn-large"
+            onClick={generateImprovedCV}
+            disabled={loading}
+          >
+            {loading ? '⏳ Generating...' : '✨ Generate Improved CV'}
+          </button>
+          <p className="generate-hint">
+            Click to generate an AI-optimized version of your CV for this job
+          </p>
+        </div>
+      )}
+
+      {/* Tabs */}
+      {improvedCV && (
+        <>
+          <div className="cv-tabs">
+            <button
+              className={`tab-btn ${activeTab === 'comparison' ? 'active' : ''}`}
+              onClick={() => setActiveTab('comparison')}
+            >
+              👀 Side-by-Side Comparison
+            </button>
+            <button
+              className={`tab-btn ${activeTab === 'suggestions' ? 'active' : ''}`}
+              onClick={() => setActiveTab('suggestions')}
+            >
+              💡 Improvement Suggestions ({suggestions.length})
+            </button>
+          </div>
+
+          {/* Comparison View */}
+          {activeTab === 'comparison' && (
+            <div className="cv-comparison">
+              {/* Original CV */}
+              <div className="cv-panel cv-original">
+                <div className="cv-panel-header">
+                  <h3>📄 Original CV</h3>
+                  <button
+                    className="btn btn-small btn-ghost"
+                    onClick={handleDownloadOriginal}
+                  >
+                    ⬇️ Download
+                  </button>
+                </div>
+                <div className="cv-content">
+                  {originalCV.split('\n').map((line, idx) => (
+                    <p key={idx}>{line || <br />}</p>
+                  ))}
+                </div>
+              </div>
+
+              {/* Improved CV */}
+              <div className="cv-panel cv-improved">
+                <div className="cv-panel-header">
+                  <h3>✨ Improved CV</h3>
+                  <button
+                    className="btn btn-small btn-primary"
+                    onClick={handleDownloadImproved}
+                  >
+                    ⬇️ Download
+                  </button>
+                </div>
+                <div className="cv-content improved">
+                  {improvedCV.split('\n').map((line, idx) => (
+                    <p key={idx}>{line || <br />}</p>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Suggestions View */}
+          {activeTab === 'suggestions' && (
+            <div className="suggestions-container">
+              {suggestions.length === 0 ? (
+                <div className="no-suggestions">
+                  <p>✅ No additional suggestions</p>
+                </div>
+              ) : (
+                suggestions.map((sugg, idx) => (
+                  <div
+                    key={idx}
+                    className={`suggestion-card priority-${sugg.priority}`}
+                  >
+                    <div className="suggestion-header">
+                      <h4>{sugg.title}</h4>
+                      <span className={`priority-badge priority-${sugg.priority}`}>
+                        {sugg.priority}
+                      </span>
+                    </div>
+                    <p className="suggestion-desc">{sugg.description}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="cv-actions">
+            <button
+              className="btn btn-primary"
+              onClick={() => navigate('/cover')}
+            >
+              📝 Generate Cover Letter
+            </button>
+            <button
+              className="btn btn-ghost"
+              onClick={() => navigate('/results')}
+            >
+              ← Back to Results
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

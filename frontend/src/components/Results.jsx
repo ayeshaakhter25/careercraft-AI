@@ -198,7 +198,10 @@ export default function Results({ apiBase, matchResult, skills, extractedText, m
 
           {/* ── Actions ── */}
           <div className="results-actions">
-            <button className="btn btn-primary" onClick={() => navigate('/cover')}>
+            <button className="btn btn-primary" onClick={() => navigate('/cv-comparison')}>
+              🔄 Optimize Your CV
+            </button>
+            <button className="btn btn-secondary" onClick={() => navigate('/cover')}>
               ✨ Generate Cover Letter
             </button>
             <button className="btn btn-ghost" onClick={() => navigate('/analysis')}>

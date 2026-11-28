@@ -8,6 +8,7 @@ import Landing        from './components/Landing';
 import DashboardOverview from './components/DashboardOverview';
 import Analysis       from './components/Analysis';
 import Results        from './components/Results';
+import CVComparison   from './components/CVComparison';
 import CoverLetter    from './components/CoverLetter';
 import CVHealthCheck  from './components/CVHealthCheck';
 import Tests          from './components/Tests';
@@ -188,6 +189,17 @@ export default function App() {
           extractedText={extractedText}
           matchingJobs={matchingJobs}
           uploadedFilename={uploadedFilename}
+        />
+      )} />
+
+      {/* CV Comparison (Step 5) */}
+      <Route path="/cv-comparison" element={wrap(
+        <CVComparison
+          apiBase={apiBase}
+          uploadedFilename={uploadedFilename}
+          jdFilename={jdFilename}
+          matchResult={matchResult}
+          addToast={addToast}
         />
       )} />
 
