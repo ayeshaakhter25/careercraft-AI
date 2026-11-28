@@ -127,12 +127,18 @@
   padding: 1.5rem;
   background: var(--bg-primary);
   border-bottom: 1px solid var(--border-color);
+  gap: 1rem;
 }
 
 .cv-panel-header h3 {
   margin: 0;
   font-size: 1.1rem;
   color: var(--text-primary);
+}
+
+.download-buttons {
+  display: flex;
+  gap: 0.5rem;
 }
 
 .cv-content {

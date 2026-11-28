@@ -68,7 +68,7 @@ export default function CVComparison({
     }
   };
 
-  const downloadCV = (text, filename) => {
+  const downloadAsText = (text, filename) => {
     const element = document.createElement('a');
     element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(text));
     element.setAttribute('download', filename);
@@ -79,12 +79,34 @@ export default function CVComparison({
     addToast('📥 Download started', 'success');
   };
 
-  const handleDownloadOriginal = () => {
-    downloadCV(originalCV, 'cv-original.txt');
+  const downloadAsDoc = (text, filename) => {
+    const html = `<html><body><pre style="font-family:Calibri,sans-serif;font-size:12pt;line-height:1.5;">${text.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre></body></html>`;
+    const blob = new Blob([html], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    addToast('📥 Download started', 'success');
   };
 
-  const handleDownloadImproved = () => {
-    downloadCV(improvedCV, 'cv-improved.txt');
+  const handleDownloadOriginalTxt = () => {
+    downloadAsText(originalCV, 'cv-original.txt');
+  };
+
+  const handleDownloadOriginalDoc = () => {
+    downloadAsDoc(originalCV, 'cv-original.doc');
+  };
+
+  const handleDownloadImprovedTxt = () => {
+    downloadAsText(improvedCV, 'cv-improved.txt');
+  };
+
+  const handleDownloadImprovedDoc = () => {
+    downloadAsDoc(improvedCV, 'cv-improved.doc');
   };
 
   if (!originalCV) {
@@ -171,12 +193,22 @@ export default function CVComparison({
               <div className="cv-panel cv-original">
                 <div className="cv-panel-header">
                   <h3>📄 Original CV</h3>
-                  <button
-                    className="btn btn-small btn-ghost"
-                    onClick={handleDownloadOriginal}
-                  >
-                    ⬇️ Download
-                  </button>
+                  <div className="download-buttons">
+                    <button
+                      className="btn btn-small btn-ghost"
+                      onClick={handleDownloadOriginalTxt}
+                      title="Download as text file"
+                    >
+                      ⬇️ TXT
+                    </button>
+                    <button
+                      className="btn btn-small btn-ghost"
+                      onClick={handleDownloadOriginalDoc}
+                      title="Download as Word document"
+                    >
+                      ⬇️ DOC
+                    </button>
+                  </div>
                 </div>
                 <div className="cv-content">
                   {originalCV.split('\n').map((line, idx) => (
@@ -189,12 +221,22 @@ export default function CVComparison({
               <div className="cv-panel cv-improved">
                 <div className="cv-panel-header">
                   <h3>✨ Improved CV</h3>
-                  <button
-                    className="btn btn-small btn-primary"
-                    onClick={handleDownloadImproved}
-                  >
-                    ⬇️ Download
-                  </button>
+                  <div className="download-buttons">
+                    <button
+                      className="btn btn-small btn-primary"
+                      onClick={handleDownloadImprovedTxt}
+                      title="Download as text file"
+                    >
+                      ⬇️ TXT
+                    </button>
+                    <button
+                      className="btn btn-small btn-primary"
+                      onClick={handleDownloadImprovedDoc}
+                      title="Download as Word document"
+                    >
+                      ⬇️ DOC
+                    </button>
+                  </div>
                 </div>
                 <div className="cv-content improved">
                   {improvedCV.split('\n').map((line, idx) => (
