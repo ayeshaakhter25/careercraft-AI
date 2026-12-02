@@ -92,6 +92,11 @@ export default function CVComparison({
       .replace(/`/g, '')
       .trim();
 
+    const htmlContent = cleanText
+      .split('\n')
+      .map(line => line ? `<p>${line.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>` : '<p></p>')
+      .join('');
+
     return `
       <!DOCTYPE html>
       <html>
@@ -103,7 +108,8 @@ export default function CVComparison({
           .header { text-align: center; border-bottom: 2px solid ${color}; padding-bottom: 10px; margin-bottom: 25px; }
           .header h1 { margin: 0; color: ${color}; font-size: 20px; font-weight: bold; letter-spacing: 1px; }
           .header .subtitle { color: #7f8c8d; font-size: 11px; margin-top: 5px; }
-          .content { white-space: pre-wrap; word-wrap: break-word; font-size: 11pt; }
+          .content { font-size: 11pt; }
+          .content p { margin: 0 0 6pt 0; }
           .footer { text-align: center; margin-top: 30px; padding-top: 10px; border-top: 1px solid #ecf0f1; font-size: 9px; color: #95a5a6; }
         </style>
       </head>
@@ -113,7 +119,7 @@ export default function CVComparison({
             <h1>${header}</h1>
             <div class="subtitle">Career Craft • ${new Date().toLocaleDateString()}</div>
           </div>
-          <div class="content">${cleanText}</div>
+          <div class="content">${htmlContent}</div>
           <div class="footer">Career Craft - CV Optimization Platform</div>
         </div>
       </body>
@@ -123,11 +129,11 @@ export default function CVComparison({
 
   const downloadAsDoc = (text, filename) => {
     const html = getFormattedHTML(text, 'doc');
-    const blob = new Blob([html], { type: 'application/msword' });
+    const blob = new Blob([html], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = filename;
+    a.download = filename.replace('.doc', '.docx');
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -297,21 +303,21 @@ export default function CVComparison({
                     <button
                       className="btn btn-small btn-primary"
                       onClick={handleDownloadImprovedTxt}
-                      title="Download as text file"
+                      title="Download as text file (recommended for re-analysis)"
                     >
-                      TXT
+                      TXT ✓
                     </button>
                     <button
                       className="btn btn-small btn-primary"
                       onClick={handleDownloadImprovedDoc}
-                      title="Download as Word document"
+                      title="Download as Word document (for formatting)"
                     >
                       DOC
                     </button>
                     <button
                       className="btn btn-small btn-primary"
                       onClick={handleDownloadImprovedPdf}
-                      title="Download as PDF"
+                      title="Download as PDF (for sharing)"
                     >
                       PDF
                     </button>
