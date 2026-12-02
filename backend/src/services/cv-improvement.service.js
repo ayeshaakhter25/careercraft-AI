@@ -17,8 +17,8 @@ const CVImprovementService = {
    */
   async generateImprovedCV(cvText, jobText, matchingSkills = [], missingSkills = []) {
     try {
-      // Strategy: Enhance without removing - add job keywords inline, reorder by relevance
-      const enhanced = await this._enhanceCV(cvText, jobText, matchingSkills, missingSkills);
+      // Use deterministic enhancement - NO AI rewriting that removes keywords
+      const enhanced = this._enhanceCVDeterministic(cvText, matchingSkills, missingSkills);
 
       return {
         success: true,
@@ -32,50 +32,53 @@ const CVImprovementService = {
   },
 
   /**
-   * Enhance CV by adding job keywords without removing original content
+   * Deterministic CV enhancement - preserves all content
+   * Just ensures matching skills are visible in summary + skills section
    */
-  async _enhanceCV(cvText, jobText, matchingSkills = [], missingSkills = []) {
-    if (!groqService.available) {
-      return cvText;
+  _enhanceCVDeterministic(cvText, matchingSkills = [], missingSkills = []) {
+    let enhanced = cvText;
+    const sections = this._parseCV(cvText);
+
+    // Strategy: Only add matching skills to summary and skills section if missing
+    // Never remove, never rewrite - just ensure visibility
+
+    // 1. If Professional Summary exists and missing skills, add them
+    if (sections.summary && sections.summary.trim().length > 10) {
+      let enhancedSummary = sections.summary;
+      // Add any matching skills that aren't mentioned in summary
+      matchingSkills.forEach(skill => {
+        if (!enhancedSummary.toLowerCase().includes(skill.toLowerCase())) {
+          // Insert skill mention near the end of summary
+          enhancedSummary = enhancedSummary.replace(
+            /\.(\s*)$/m,
+            ` with expertise in ${skill}.$1`
+          );
+        }
+      });
+      if (enhancedSummary !== sections.summary) {
+        enhanced = enhanced.replace(sections.summary, enhancedSummary);
+      }
     }
 
-    // Extract job keywords to inject into CV naturally
-    const jobKeywords = this._extractJobKeywords(jobText);
+    // 2. If Skills section exists, ensure all matching skills are listed
+    if (sections.skills && sections.skills.trim().length > 0) {
+      let enhancedSkills = sections.skills;
+      matchingSkills.forEach(skill => {
+        if (!enhancedSkills.toLowerCase().includes(skill.toLowerCase())) {
+          // Add skill to skills section
+          enhancedSkills = enhancedSkills.trimEnd() + `\n- ${skill}`;
+        }
+      });
+      if (enhancedSkills !== sections.skills) {
+        enhanced = enhanced.replace(sections.skills, enhancedSkills);
+      }
+    } else {
+      // No skills section - create one with all matching skills
+      const skillsSection = `SKILLS\n${matchingSkills.map(s => `- ${s}`).join('\n')}`;
+      enhanced = enhanced + '\n\n' + skillsSection;
+    }
 
-    const prompt = `You are editing a CV to better highlight existing skills for a job.
-
-ORIGINAL CV:
-${cvText}
-
-JOB DESCRIPTION KEYWORDS: ${jobKeywords.slice(0, 15).join(', ')}
-
-Task:
-- Keep the CV EXACTLY as is - do NOT remove, shorten, or rewrite anything
-- Only ADD job-relevant keywords from the job description where they naturally fit
-- For example: if CV mentions "built systems" and job wants "system design", mention "system design" in that bullet
-- Focus on making EXISTING content more visible to ATS scanners
-- Do NOT change facts, dates, or structure
-
-Output: The SAME CV with strategic keyword additions only.`;
-
-    const enhanced = await groqService.complete(prompt, {
-      temperature: 0.3,
-      maxTokens: 3000
-    });
-
-    return enhanced || cvText;
-  },
-
-  /**
-   * Extract top keywords from job description
-   */
-  _extractJobKeywords(jobText) {
-    const stopWords = new Set(['the', 'and', 'or', 'is', 'at', 'to', 'in', 'of', 'a', 'an', 'for', 'with', 'by', 'from', 'that', 'this', 'be', 'are', 'you', 'we', 'as', 'your']);
-    const words = jobText.toLowerCase().split(/\W+/)
-      .filter(w => w.length > 3 && !stopWords.has(w))
-      .slice(0, 50);
-
-    return [...new Set(words)]; // Remove duplicates
+    return enhanced;
   },
 
   /**
