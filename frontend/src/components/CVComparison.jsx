@@ -144,10 +144,6 @@ export default function CVComparison({
 
   const downloadAsPdf = (text, filename) => {
     try {
-      const isImproved = text === improvedCV;
-      const header = isImproved ? 'IMPROVED CV' : 'ORIGINAL CV';
-      const color = isImproved ? '#16a34a' : '#3b82f6';
-
       const cleanText = text
         .replace(/\*\*/g, '')
         .replace(/\*/g, '')
@@ -163,47 +159,44 @@ export default function CVComparison({
 
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
-      const margin = 15;
+      const margin = 12;
       const contentWidth = pageWidth - 2 * margin;
       let yPosition = margin;
 
-      // Header
-      doc.setFillColor(isImproved ? 22 : 59, isImproved ? 163 : 130, isImproved ? 74 : 246);
-      doc.rect(margin, yPosition, contentWidth, 8, 'F');
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(14);
-      doc.setFont(undefined, 'bold');
-      doc.text(header, margin + contentWidth / 2, yPosition + 6, { align: 'center' });
-
-      yPosition += 10;
-
-      // Subtitle
-      doc.setTextColor(127, 140, 141);
-      doc.setFontSize(9);
+      // Content with proper formatting
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(10);
       doc.setFont(undefined, 'normal');
-      doc.text(`Career Craft • ${new Date().toLocaleDateString()}`, margin + contentWidth / 2, yPosition, { align: 'center' });
 
-      yPosition += 8;
+      const paragraphs = cleanText.split('\n').filter(p => p.trim());
 
-      // Content
-      doc.setTextColor(44, 62, 80);
-      doc.setFontSize(11);
-      const lines = doc.splitTextToSize(cleanText, contentWidth);
+      paragraphs.forEach((paragraph, idx) => {
+        // Detect section headers (all caps or with specific keywords)
+        const isSectionHeader = paragraph.match(/^[A-Z\s]+$/) && paragraph.length > 2 && paragraph.length < 50;
 
-      lines.forEach((line) => {
-        if (yPosition + 5 > pageHeight - margin) {
-          doc.addPage();
-          yPosition = margin;
+        if (isSectionHeader) {
+          doc.setFont(undefined, 'bold');
+          doc.setFontSize(11);
+          yPosition += 2; // Space before header
+        } else {
+          doc.setFont(undefined, 'normal');
+          doc.setFontSize(10);
         }
-        doc.text(line, margin, yPosition);
-        yPosition += 5;
-      });
 
-      // Footer
-      yPosition = pageHeight - 10;
-      doc.setTextColor(149, 165, 166);
-      doc.setFontSize(8);
-      doc.text('Career Craft - CV Optimization Platform', margin + contentWidth / 2, yPosition, { align: 'center' });
+        // Wrap text properly
+        const lines = doc.splitTextToSize(paragraph, contentWidth);
+
+        lines.forEach((line) => {
+          if (yPosition + 5 > pageHeight - margin) {
+            doc.addPage();
+            yPosition = margin;
+          }
+          doc.text(line, margin, yPosition);
+          yPosition += isSectionHeader && lines[0] === line ? 5 : 4;
+        });
+
+        yPosition += 1; // Space between paragraphs
+      });
 
       doc.save(filename);
       addToast('📥 PDF download started', 'success');
