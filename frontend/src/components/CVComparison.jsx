@@ -168,34 +168,49 @@ export default function CVComparison({
       doc.setFontSize(10);
       doc.setFont(undefined, 'normal');
 
-      const paragraphs = cleanText.split('\n').filter(p => p.trim());
+      doc.setFont('Courier');
 
-      paragraphs.forEach((paragraph, idx) => {
-        // Detect section headers (all caps or with specific keywords)
-        const isSectionHeader = paragraph.match(/^[A-Z\s]+$/) && paragraph.length > 2 && paragraph.length < 50;
+      // Split by double newlines for logical sections
+      const sections = cleanText.split('\n\n').filter(s => s.trim());
 
-        if (isSectionHeader) {
-          doc.setFont(undefined, 'bold');
-          doc.setFontSize(11);
-          yPosition += 2; // Space before header
-        } else {
-          doc.setFont(undefined, 'normal');
-          doc.setFontSize(10);
-        }
-
-        // Wrap text properly
-        const lines = doc.splitTextToSize(paragraph, contentWidth);
+      sections.forEach((section) => {
+        const lines = section.split('\n');
 
         lines.forEach((line) => {
-          if (yPosition + 5 > pageHeight - margin) {
-            doc.addPage();
-            yPosition = margin;
+          if (!line.trim()) return;
+
+          // Check if this is a section header (all caps)
+          const isSectionHeader = /^[A-Z][A-Z\s\-]*$/.test(line.trim()) &&
+                                   line.trim().length > 2 &&
+                                   line.trim().length < 60;
+
+          if (isSectionHeader) {
+            if (yPosition > margin + 10) yPosition += 2;
+            doc.setFont('Courier', 'bold');
+            doc.setFontSize(10);
+          } else {
+            doc.setFont('Courier', 'normal');
+            doc.setFontSize(9.5);
           }
-          doc.text(line, margin, yPosition);
-          yPosition += isSectionHeader && lines[0] === line ? 5 : 4;
+
+          // Split into wrapped lines
+          const wrappedLines = doc.splitTextToSize(line.trim(), contentWidth);
+
+          wrappedLines.forEach((wrappedLine) => {
+            if (yPosition + 4.5 > pageHeight - margin) {
+              doc.addPage();
+              yPosition = margin;
+            }
+            doc.text(wrappedLine, margin, yPosition);
+            yPosition += isSectionHeader ? 5.5 : 4;
+          });
+
+          if (isSectionHeader) {
+            yPosition += 1;
+          }
         });
 
-        yPosition += 1; // Space between paragraphs
+        yPosition += 2; // Space between sections
       });
 
       doc.save(filename);
