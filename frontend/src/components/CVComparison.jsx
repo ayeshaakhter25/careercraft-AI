@@ -159,32 +159,34 @@ export default function CVComparison({
 
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
-      const margin = 12;
+      const margin = 10;
       const contentWidth = pageWidth - 2 * margin;
       let yPosition = margin;
 
-      // Content with proper formatting
       doc.setTextColor(0, 0, 0);
-      doc.setFontSize(10);
-      doc.setFont(undefined, 'normal');
-
       doc.setFont('Arial');
 
       const lines = cleanText.split('\n');
+      let idx = 0;
 
       lines.forEach((line) => {
         if (!line.trim()) {
           yPosition += 1.5;
+          idx++;
           return;
         }
 
         const trimmed = line.trim();
 
+        // Detect main name (first line, usually just name)
+        const isMainName = idx === 0 && trimmed.length < 50 && /^[A-Z]/.test(trimmed);
+
         // Detect section header (all caps)
         const isSectionHeader = /^[A-Z][A-Z\s\-]+$/.test(trimmed) &&
                                trimmed.length > 2 &&
                                trimmed.length < 60 &&
-                               trimmed.split(' ').length <= 5;
+                               trimmed.split(' ').length <= 5 &&
+                               !isMainName;
 
         // Detect job title (has dates)
         const isJobTitle = /\d{4}\s*-\s*(?:Present|\d{4})/.test(trimmed);
@@ -193,24 +195,28 @@ export default function CVComparison({
         const isBullet = trimmed.startsWith('•') || trimmed.startsWith('-');
 
         // Set formatting
-        if (isSectionHeader) {
-          if (yPosition > margin + 15) yPosition += 2.5;
+        if (isMainName) {
           doc.setFont('Arial', 'bold');
-          doc.setFontSize(11);
+          doc.setFontSize(13);
+          yPosition += 1;
+        } else if (isSectionHeader) {
+          if (yPosition > margin + 15) yPosition += 2;
+          doc.setFont('Arial', 'bold');
+          doc.setFontSize(10.5);
         } else if (isJobTitle) {
           doc.setFont('Arial', 'bold');
-          doc.setFontSize(9.5);
-          if (yPosition > margin + 15) yPosition += 1.5;
+          doc.setFontSize(9.8);
+          if (yPosition > margin + 15) yPosition += 1;
         } else if (isBullet) {
           doc.setFont('Arial', 'normal');
-          doc.setFontSize(9);
-          yPosition += 0.3;
+          doc.setFontSize(9.2);
+          yPosition += 0.2;
         } else {
           doc.setFont('Arial', 'normal');
-          doc.setFontSize(9);
+          doc.setFontSize(9.2);
         }
 
-        // Wrap text
+        // Wrap text with better width
         const wrappedLines = doc.splitTextToSize(trimmed, contentWidth - (isBullet ? 4 : 0));
 
         wrappedLines.forEach((wrappedLine, lineIdx) => {
@@ -219,14 +225,16 @@ export default function CVComparison({
             yPosition = margin;
           }
 
-          const xPos = isBullet && lineIdx === 0 ? margin + 2 : margin + (isBullet && lineIdx > 0 ? 6 : 0);
+          const xPos = isBullet && lineIdx === 0 ? margin + 2 : margin + (isBullet && lineIdx > 0 ? 5 : 0);
           doc.text(wrappedLine, xPos, yPosition);
-          yPosition += isSectionHeader ? 5 : 4;
+          yPosition += isSectionHeader ? 4.5 : (isMainName ? 5.5 : 3.8);
         });
 
-        if (isSectionHeader) {
+        if (isSectionHeader || isMainName) {
           yPosition += 1;
         }
+
+        idx++;
       });
 
       doc.save(filename);
