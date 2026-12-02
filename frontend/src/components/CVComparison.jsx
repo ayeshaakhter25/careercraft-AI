@@ -168,49 +168,65 @@ export default function CVComparison({
       doc.setFontSize(10);
       doc.setFont(undefined, 'normal');
 
-      doc.setFont('Courier');
+      doc.setFont('Arial');
 
-      // Split by double newlines for logical sections
-      const sections = cleanText.split('\n\n').filter(s => s.trim());
+      const lines = cleanText.split('\n');
 
-      sections.forEach((section) => {
-        const lines = section.split('\n');
+      lines.forEach((line) => {
+        if (!line.trim()) {
+          yPosition += 1.5;
+          return;
+        }
 
-        lines.forEach((line) => {
-          if (!line.trim()) return;
+        const trimmed = line.trim();
 
-          // Check if this is a section header (all caps)
-          const isSectionHeader = /^[A-Z][A-Z\s\-]*$/.test(line.trim()) &&
-                                   line.trim().length > 2 &&
-                                   line.trim().length < 60;
+        // Detect section header (all caps)
+        const isSectionHeader = /^[A-Z][A-Z\s\-]+$/.test(trimmed) &&
+                               trimmed.length > 2 &&
+                               trimmed.length < 60 &&
+                               trimmed.split(' ').length <= 5;
 
-          if (isSectionHeader) {
-            if (yPosition > margin + 10) yPosition += 2;
-            doc.setFont('Courier', 'bold');
-            doc.setFontSize(10);
-          } else {
-            doc.setFont('Courier', 'normal');
-            doc.setFontSize(9.5);
+        // Detect job title (has dates)
+        const isJobTitle = /\d{4}\s*-\s*(?:Present|\d{4})/.test(trimmed);
+
+        // Detect bullet points
+        const isBullet = trimmed.startsWith('•') || trimmed.startsWith('-');
+
+        // Set formatting
+        if (isSectionHeader) {
+          if (yPosition > margin + 15) yPosition += 2.5;
+          doc.setFont('Arial', 'bold');
+          doc.setFontSize(11);
+        } else if (isJobTitle) {
+          doc.setFont('Arial', 'bold');
+          doc.setFontSize(9.5);
+          if (yPosition > margin + 15) yPosition += 1.5;
+        } else if (isBullet) {
+          doc.setFont('Arial', 'normal');
+          doc.setFontSize(9);
+          yPosition += 0.3;
+        } else {
+          doc.setFont('Arial', 'normal');
+          doc.setFontSize(9);
+        }
+
+        // Wrap text
+        const wrappedLines = doc.splitTextToSize(trimmed, contentWidth - (isBullet ? 4 : 0));
+
+        wrappedLines.forEach((wrappedLine, lineIdx) => {
+          if (yPosition + 5 > pageHeight - margin) {
+            doc.addPage();
+            yPosition = margin;
           }
 
-          // Split into wrapped lines
-          const wrappedLines = doc.splitTextToSize(line.trim(), contentWidth);
-
-          wrappedLines.forEach((wrappedLine) => {
-            if (yPosition + 4.5 > pageHeight - margin) {
-              doc.addPage();
-              yPosition = margin;
-            }
-            doc.text(wrappedLine, margin, yPosition);
-            yPosition += isSectionHeader ? 5.5 : 4;
-          });
-
-          if (isSectionHeader) {
-            yPosition += 1;
-          }
+          const xPos = isBullet && lineIdx === 0 ? margin + 2 : margin + (isBullet && lineIdx > 0 ? 6 : 0);
+          doc.text(wrappedLine, xPos, yPosition);
+          yPosition += isSectionHeader ? 5 : 4;
         });
 
-        yPosition += 2; // Space between sections
+        if (isSectionHeader) {
+          yPosition += 1;
+        }
       });
 
       doc.save(filename);
