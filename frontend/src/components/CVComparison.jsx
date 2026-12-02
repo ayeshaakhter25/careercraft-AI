@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './CVComparison.css';
 import html2pdf from 'html2pdf.js';
+import jsPDF from 'jspdf';
 
 export default function CVComparison({
   apiBase,
@@ -142,18 +143,74 @@ export default function CVComparison({
   };
 
   const downloadAsPdf = (text, filename) => {
-    const html = getFormattedHTML(text, 'pdf');
-    const element = document.createElement('div');
-    element.innerHTML = html;
-    const opt = {
-      margin: 10,
-      filename: filename,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2 },
-      jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
-    };
-    html2pdf().set(opt).from(element).save();
-    addToast('📥 PDF download started', 'success');
+    try {
+      const isImproved = text === improvedCV;
+      const header = isImproved ? 'IMPROVED CV' : 'ORIGINAL CV';
+      const color = isImproved ? '#16a34a' : '#3b82f6';
+
+      const cleanText = text
+        .replace(/\*\*/g, '')
+        .replace(/\*/g, '')
+        .replace(/#{1,6}\s?/g, '')
+        .replace(/`/g, '')
+        .trim();
+
+      const doc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
+
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const margin = 15;
+      const contentWidth = pageWidth - 2 * margin;
+      let yPosition = margin;
+
+      // Header
+      doc.setFillColor(isImproved ? 22 : 59, isImproved ? 163 : 130, isImproved ? 74 : 246);
+      doc.rect(margin, yPosition, contentWidth, 8, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(14);
+      doc.setFont(undefined, 'bold');
+      doc.text(header, margin + contentWidth / 2, yPosition + 6, { align: 'center' });
+
+      yPosition += 10;
+
+      // Subtitle
+      doc.setTextColor(127, 140, 141);
+      doc.setFontSize(9);
+      doc.setFont(undefined, 'normal');
+      doc.text(`Career Craft • ${new Date().toLocaleDateString()}`, margin + contentWidth / 2, yPosition, { align: 'center' });
+
+      yPosition += 8;
+
+      // Content
+      doc.setTextColor(44, 62, 80);
+      doc.setFontSize(11);
+      const lines = doc.splitTextToSize(cleanText, contentWidth);
+
+      lines.forEach((line) => {
+        if (yPosition + 5 > pageHeight - margin) {
+          doc.addPage();
+          yPosition = margin;
+        }
+        doc.text(line, margin, yPosition);
+        yPosition += 5;
+      });
+
+      // Footer
+      yPosition = pageHeight - 10;
+      doc.setTextColor(149, 165, 166);
+      doc.setFontSize(8);
+      doc.text('Career Craft - CV Optimization Platform', margin + contentWidth / 2, yPosition, { align: 'center' });
+
+      doc.save(filename);
+      addToast('📥 PDF download started', 'success');
+    } catch (error) {
+      console.error('PDF generation error:', error);
+      addToast('Failed to generate PDF', 'error');
+    }
   };
 
   const handleDownloadOriginalTxt = () => {
