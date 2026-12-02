@@ -21,7 +21,7 @@ const CVImprovementService = {
         return this._generateRuleBasedImprovement(cvText, matchingSkills, missingSkills);
       }
 
-      const prompt = `You are a professional CV writer. Given a CV and a job description, improve the CV to better match the job while keeping it truthful and realistic.
+      const prompt = `You are a professional CV writer. Improve the CV to better match the job while maintaining or increasing keyword matches.
 
 ORIGINAL CV:
 ${cvText}
@@ -30,14 +30,20 @@ JOB DESCRIPTION:
 ${jobText}
 
 SKILLS ALREADY IN CV: ${matchingSkills.join(', ') || 'None identified'}
-SKILLS MISSING FROM CV: ${missingSkills.join(', ') || 'None identified'}
+SKILLS TO EMPHASIZE: ${missingSkills.join(', ') || 'None identified'}
 
-Task:
-1. Rewrite the professional summary to match the job description
-2. Rephrase work experience using stronger action verbs and job-relevant keywords
-3. Emphasize skills that match the job description
-4. Keep all original information truthful - do NOT add fake experience
-5. Format as plain text, organized by sections (Summary, Experience, Skills, Education)
+CRITICAL RULES:
+1. PRESERVE all skills, experience, and education from the original CV - do NOT remove or summarize away any information
+2. Keep ALL technical keywords, tool names, and technologies mentioned
+3. Reorder experience by relevance to the job (most relevant first)
+4. Enhance descriptions with action verbs and job-relevant terminology
+5. If job requires skills you have, make them MORE VISIBLE in experience descriptions
+6. Keep all dates, achievements, and quantified results
+7. Add context to skills to show job-relevance without changing facts
+
+Output format: Plain text with sections (PROFESSIONAL SUMMARY, EXPERIENCE, SKILLS, EDUCATION)
+
+IMPORTANT: Every skill and detail from the original MUST still be present - only reword for clarity and emphasis.
 
 Improved CV:`;
 
