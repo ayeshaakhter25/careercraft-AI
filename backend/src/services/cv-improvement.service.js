@@ -17,50 +17,65 @@ const CVImprovementService = {
    */
   async generateImprovedCV(cvText, jobText, matchingSkills = [], missingSkills = []) {
     try {
-      if (!groqService.available) {
-        return this._generateRuleBasedImprovement(cvText, matchingSkills, missingSkills);
-      }
-
-      const prompt = `You are a professional CV writer. Improve the CV to better match the job while maintaining or increasing keyword matches.
-
-ORIGINAL CV:
-${cvText}
-
-JOB DESCRIPTION:
-${jobText}
-
-SKILLS ALREADY IN CV: ${matchingSkills.join(', ') || 'None identified'}
-SKILLS TO EMPHASIZE: ${missingSkills.join(', ') || 'None identified'}
-
-CRITICAL RULES:
-1. PRESERVE all skills, experience, and education from the original CV - do NOT remove or summarize away any information
-2. Keep ALL technical keywords, tool names, and technologies mentioned
-3. Reorder experience by relevance to the job (most relevant first)
-4. Enhance descriptions with action verbs and job-relevant terminology
-5. If job requires skills you have, make them MORE VISIBLE in experience descriptions
-6. Keep all dates, achievements, and quantified results
-7. Add context to skills to show job-relevance without changing facts
-
-Output format: Plain text with sections (PROFESSIONAL SUMMARY, EXPERIENCE, SKILLS, EDUCATION)
-
-IMPORTANT: Every skill and detail from the original MUST still be present - only reword for clarity and emphasis.
-
-Improved CV:`;
-
-      const improvedText = await groqService.complete(prompt, {
-        temperature: 0.5,
-        maxTokens: 2000
-      });
+      // Strategy: Enhance without removing - add job keywords inline, reorder by relevance
+      const enhanced = await this._enhanceCV(cvText, jobText, matchingSkills, missingSkills);
 
       return {
         success: true,
-        improvedCV: improvedText,
+        improvedCV: enhanced,
         suggestions: await this._generateSuggestions(cvText, jobText, missingSkills)
       };
     } catch (error) {
       console.error('CV improvement error:', error);
       return this._generateRuleBasedImprovement(cvText, matchingSkills, missingSkills);
     }
+  },
+
+  /**
+   * Enhance CV by adding job keywords without removing original content
+   */
+  async _enhanceCV(cvText, jobText, matchingSkills = [], missingSkills = []) {
+    if (!groqService.available) {
+      return cvText;
+    }
+
+    // Extract job keywords to inject into CV naturally
+    const jobKeywords = this._extractJobKeywords(jobText);
+
+    const prompt = `You are editing a CV to better highlight existing skills for a job.
+
+ORIGINAL CV:
+${cvText}
+
+JOB DESCRIPTION KEYWORDS: ${jobKeywords.slice(0, 15).join(', ')}
+
+Task:
+- Keep the CV EXACTLY as is - do NOT remove, shorten, or rewrite anything
+- Only ADD job-relevant keywords from the job description where they naturally fit
+- For example: if CV mentions "built systems" and job wants "system design", mention "system design" in that bullet
+- Focus on making EXISTING content more visible to ATS scanners
+- Do NOT change facts, dates, or structure
+
+Output: The SAME CV with strategic keyword additions only.`;
+
+    const enhanced = await groqService.complete(prompt, {
+      temperature: 0.3,
+      maxTokens: 3000
+    });
+
+    return enhanced || cvText;
+  },
+
+  /**
+   * Extract top keywords from job description
+   */
+  _extractJobKeywords(jobText) {
+    const stopWords = new Set(['the', 'and', 'or', 'is', 'at', 'to', 'in', 'of', 'a', 'an', 'for', 'with', 'by', 'from', 'that', 'this', 'be', 'are', 'you', 'we', 'as', 'your']);
+    const words = jobText.toLowerCase().split(/\W+/)
+      .filter(w => w.length > 3 && !stopWords.has(w))
+      .slice(0, 50);
+
+    return [...new Set(words)]; // Remove duplicates
   },
 
   /**
