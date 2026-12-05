@@ -1,9 +1,30 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { NavLink, useNavigate } from 'react-router-dom';
 import './Header.css';
+import ProfileDrawer from './ProfileDrawer';
+import { initialsOf } from '../utils/initials';
 
-export default function Header({ user, onLogout }) {
+export default function Header({ user, onLogout, apiBase, addToast }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [profile, setProfile] = useState({ name: user?.name || 'User', email: user?.email || '', avatar: '' });
+
+  // Other pages (e.g. Cover Letter) can ask for the profile drawer to open.
+  useEffect(() => {
+    const open = () => setDrawerOpen(true);
+    window.addEventListener('open-profile', open);
+    return () => window.removeEventListener('open-profile', open);
+  }, []);
+
+  // The stored session only has name and email; the picture and join date come from the server.
+  useEffect(() => {
+    if (!apiBase) return;
+    fetch(`${apiBase}/api/users/me`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } })
+      .then(res => res.ok ? res.json() : null)
+      .then(data => data && setProfile(data))
+      .catch(() => {});
+  }, [apiBase]);
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -36,8 +57,12 @@ export default function Header({ user, onLogout }) {
 
         {/* Right actions */}
         <div className="hdr-right">
-          <span className="hdr-user">{user?.name || 'User'}</span>
-          <button className="hdr-logout" onClick={handleLogout}>Logout</button>
+          <button className="hdr-profile" onClick={() => setDrawerOpen(true)} aria-label="Open your profile">
+            <span className="hdr-avatar">
+              {profile.avatar ? <img src={profile.avatar} alt="" /> : initialsOf(profile.name)}
+            </span>
+            <span className="hdr-user">{profile.name}</span>
+          </button>
           {/* Hamburger */}
           <button className="hdr-burger" onClick={() => setMenuOpen(p => !p)} aria-label="Menu">
             {menuOpen ? '✕' : '☰'}
@@ -45,6 +70,18 @@ export default function Header({ user, onLogout }) {
         </div>
 
       </div>
+      {/* Portalled to <body>: the header's blur effect would otherwise trap a fixed-position drawer inside it. */}
+      {drawerOpen && createPortal(
+        <ProfileDrawer
+          apiBase={apiBase}
+          profile={profile}
+          onProfileChange={setProfile}
+          onLogout={handleLogout}
+          onClose={() => setDrawerOpen(false)}
+          addToast={addToast}
+        />,
+        document.body
+      )}
     </header>
   );
 }

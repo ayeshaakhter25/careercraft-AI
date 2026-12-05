@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Results.css';
 import JobMatches from './JobMatches';
+import SectionBreakdown from './SectionBreakdown';
 
 /* ── SVG circular gauge ── */
 function Gauge({ value }) {
@@ -124,10 +125,12 @@ export default function Results({ apiBase, matchResult, skills, extractedText, m
               <h3 className="rc-title">Match Score Gauge</h3>
               <div className="gauge-wrap">
                 <Gauge value={score} />
-                <p className="gauge-sub">Software Engineer</p>
+                <p className="gauge-sub">{matching.length + missing.length} skills analyzed</p>
               </div>
               <div className="gauge-footer">
-                Recommended: Software Engineer @ this role → cover-gen
+                {score >= 70
+                  ? 'Strong match — generate a tailored cover letter for this role'
+                  : 'Close the skill gaps below to improve your match'}
               </div>
             </div>
 
@@ -155,6 +158,14 @@ export default function Results({ apiBase, matchResult, skills, extractedText, m
             </div>
 
           </div>
+
+          {/* ── Section-level breakdown ── */}
+          {matchResult.sections?.length > 0 && (
+            <div className="card results-card" style={{ marginBottom: '1.5rem' }}>
+              <h3 className="rc-title">Section-Level Match</h3>
+              <SectionBreakdown sections={matchResult.sections} overall={score} />
+            </div>
+          )}
 
           {/* ── Bottom row (Health + Tips) ── */}
           <div className="results-bottom">
@@ -187,7 +198,10 @@ export default function Results({ apiBase, matchResult, skills, extractedText, m
 
           {/* ── Actions ── */}
           <div className="results-actions">
-            <button className="btn btn-primary" onClick={() => navigate('/cover')}>
+            <button className="btn btn-primary" onClick={() => navigate('/cv-comparison')}>
+              🔄 Optimize Your CV
+            </button>
+            <button className="btn btn-secondary" onClick={() => navigate('/cover')}>
               ✨ Generate Cover Letter
             </button>
             <button className="btn btn-ghost" onClick={() => navigate('/analysis')}>

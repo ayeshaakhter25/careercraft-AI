@@ -9,6 +9,7 @@ const SkillService = require('../services/skill.service');
 const Match = require('../models/Match');
 const JobHistory = require('../models/JobHistory');
 const JobSyncService = require('../services/job-sync.service');
+const { extractClosingDate } = require('../utils/job-dates');
 
 const saveJobDescription = async (req, res) => {
     try {
@@ -72,8 +73,13 @@ const getRelevantJobs = async (req, res) => {
             .sort({ matchScore: -1, createdAt: -1 }).populate('jobId').lean();
         const history = await JobHistory.find({ userId: req.user.id }).lean();
         const states = new Map(history.map(item => [String(item.jobId), item.state]));
-        const jobs = matches.filter(match => match.jobId).map(match => ({
-            ...match.jobId, matchScore: match.matchScore, matchingSkills: match.matchingSkills,
+        // Manual CV-vs-JD analyses (from the Analysis page) create Match records too,
+        // but those aren't real job listings — only show jobs actually fetched from a job source.
+        const jobs = matches.filter(match => match.jobId && match.jobId.source !== 'manual').map(match => ({
+            ...match.jobId,
+            // Jobs saved before closing dates were tracked get theirs from the description text.
+            closingDate: match.jobId.closingDate || extractClosingDate(match.jobId.description, { postedAt: match.jobId.postedAt }),
+            matchScore: match.matchScore, matchingSkills: match.matchingSkills,
             missingSkills: match.missingSkills, state: states.get(String(match.jobId._id)) || 'NEW'
         }));
         res.json({ jobs });
@@ -86,7 +92,7 @@ const updateJobState = async (req, res) => {
     try {
         const history = await JobHistory.findOneAndUpdate(
             { userId: req.user.id, jobId: req.params.jobId }, { $set: { state: req.body.state } },
-            { new: true, upsert: true, setDefaultsOnInsert: true }
+            { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true }
         );
         res.json({ history });
     } catch (error) { res.status(500).json({ error: 'Failed to update job history' }); }

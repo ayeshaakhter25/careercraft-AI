@@ -7,6 +7,7 @@ const uploadService = require('../services/upload.service');
 const resumeService = require('../services/resume.service');
 const JobService = require('../services/job.service');
 const CV = require('../models/CV');
+const User = require('../models/User');
 const JobSyncService = require('../services/job-sync.service');
 
 // Multer configuration for CV uploads
@@ -74,7 +75,7 @@ const uploadCV = async (req, res) => {
         // If user present (protected route), persist CV record with jobs
         if (req.user && req.user.id) {
             try {
-                await CV.create({
+                const savedCv = await CV.create({
                     userId: req.user.id,
                     filename: req.file.filename,
                     originalName: req.file.originalname,
@@ -85,6 +86,8 @@ const uploadCV = async (req, res) => {
                     fileSize: req.file.size,
                     mimeType: req.file.mimetype
                 });
+                // The first CV a user uploads becomes their profile CV; later ones do not replace it.
+                await User.updateOne({ _id: req.user.id, profileCv: null }, { $set: { profileCv: savedCv._id } });
                 // Fetch and persist jobs immediately for this new CV. The
                 // scheduler continues to refresh them afterwards.
                 await JobSyncService.sync({ userId: req.user.id });

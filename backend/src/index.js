@@ -19,6 +19,7 @@ const skillRoutes = require('./routes/skill.routes');
 const matchRoutes = require('./routes/match.routes');
 const userRoutes = require('./routes/user.routes');
 const coverRoutes = require('./routes/cover.routes');
+const cvImprovementRoutes = require('./routes/cv-improvement.routes');
 const JobSyncService = require('./services/job-sync.service');
 const roadmapRoutes = require('./routes/roadmap.routes');
 const learningResourceRoutes = require('./routes/learning-resource.routes');
@@ -32,7 +33,7 @@ app.use(cors({
     origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173',
     credentials: true
 }));
-app.use(bodyParser.json());
+app.use(bodyParser.json({ limit: '1mb' })); // profile pictures arrive as small data URLs
 app.use(bodyParser.urlencoded({ extended: true }));
 
 // Serve uploaded files
@@ -47,6 +48,7 @@ app.use('/api', skillRoutes);
 app.use('/api', matchRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/cover', coverRoutes);
+app.use('/api', cvImprovementRoutes);
 app.use('/api/roadmaps', roadmapRoutes);
 app.use('/api/resources', learningResourceRoutes);
 const cvHealthRoutes = require('./routes/cv-health.routes');

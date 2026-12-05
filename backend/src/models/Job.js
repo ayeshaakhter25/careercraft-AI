@@ -13,6 +13,8 @@ const jobSchema = new mongoose.Schema({
   // only to externally fetched jobs.
   externalJobId: { type: String },
   postedAt: Date,
+  // Application deadline, when the posting states one.
+  closingDate: Date,
   fetchedAt: { type: Date, default: Date.now },
   // Legacy manual-JD support
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },

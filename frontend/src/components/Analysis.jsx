@@ -84,7 +84,7 @@ export default function Analysis({ apiBase, uploadedFilename, setUploadedFilenam
     setLoading(true);
     try {
       let resume = uploadedFilename;
-      if (!resume && file) resume = await uploadCV();
+      if (file) resume = await uploadCV();
       if (!resume) { setLoading(false); return; }
 
       /* fetch jobs for previously uploaded CV if not already loaded */
@@ -119,6 +119,17 @@ export default function Analysis({ apiBase, uploadedFilename, setUploadedFilenam
   return (
     <div className="analysis-page">
 
+      {/* ── Intro ── */}
+      <div className="analysis-intro">
+        <h2><span className="analysis-intro-icon">📊</span>New CV Analysis</h2>
+        <p>Compare your CV with a job description to see how well you match, section by section, and which skills to build next.</p>
+        <ol className="analysis-steps">
+          <li><span>1</span>Paste the job description</li>
+          <li><span>2</span>Upload your CV (PDF or DOCX)</li>
+          <li><span>3</span>Click Analyze for your match report</li>
+        </ol>
+      </div>
+
       {/* ── Split View ── */}
       <div className="analysis-split">
 
@@ -150,7 +161,9 @@ export default function Analysis({ apiBase, uploadedFilename, setUploadedFilenam
               </>
             ) : (
               <>
-                <div className="cv-upload-icon">⬆</div>
+                <div className="cv-upload-icon" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4" /><path d="M7 9l5-5 5 5" /><path d="M5 20h14" /></svg>
+                </div>
                 <p className="cv-upload-text">Click or drag &amp; drop</p>
                 <p className="cv-upload-sub">PDF or DOCX · Max 10 MB</p>
               </>

@@ -8,6 +8,7 @@ import Landing        from './components/Landing';
 import DashboardOverview from './components/DashboardOverview';
 import Analysis       from './components/Analysis';
 import Results        from './components/Results';
+import CVComparison   from './components/CVComparison';
 import CoverLetter    from './components/CoverLetter';
 import CVHealthCheck  from './components/CVHealthCheck';
 import Tests          from './components/Tests';
@@ -15,20 +16,24 @@ import RelevantJobs   from './components/RelevantJobs';
 import CareerRoadmap  from './components/CareerRoadmap';
 import AnalysisDetail from './components/AnalysisDetail';
 import LearningResources from './components/LearningResources';
+import AnalysisHistory from './components/AnalysisHistory';
+import './theme.css'; // design-system layer: must stay the last stylesheet import
 
 const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 /* ─── Layout wrapper used by every authenticated page ─── */
-function AppLayout({ user, onLogout, toasts, removeToast, children }) {
+function AppLayout({ user, onLogout, toasts, removeToast, addToast, children }) {
   return (
     <>
-      <Header user={user} onLogout={onLogout} />
-      <main style={{ flex: 1, background: 'var(--page-bg)', padding: '2rem' }}>
+      <Header user={user} onLogout={onLogout} apiBase={apiBase} addToast={addToast} />
+      <main className="app-main">
         {children}
       </main>
-      {toasts.map(t => (
-        <Toast key={t.id} message={t.message} type={t.type} onClose={() => removeToast(t.id)} />
-      ))}
+      <div className="toast-stack" aria-live="polite">
+        {toasts.map(t => (
+          <Toast key={t.id} message={t.message} type={t.type} onClose={() => removeToast(t.id)} />
+        ))}
+      </div>
     </>
   );
 }
@@ -132,7 +137,7 @@ export default function App() {
 
   /* ── Authenticated routes ── */
   const wrap = (el) => (
-    <AppLayout user={user} onLogout={handleLogout} toasts={toasts} removeToast={removeToast}>
+    <AppLayout user={user} onLogout={handleLogout} toasts={toasts} removeToast={removeToast} addToast={addToast}>
       {el}
     </AppLayout>
   );
@@ -156,6 +161,7 @@ export default function App() {
                 coversGenerated: 0
               }}
               recentMatches={recentMatches}
+              onMatchDeleted={(matchId) => setRecentMatches(prev => prev.filter(m => m.id !== matchId))}
             />
       )} />
 
@@ -186,11 +192,22 @@ export default function App() {
         />
       )} />
 
+      {/* CV Comparison (Step 5) */}
+      <Route path="/cv-comparison" element={wrap(
+        <CVComparison
+          apiBase={apiBase}
+          uploadedFilename={uploadedFilename}
+          jdFilename={jdFilename}
+          matchResult={matchResult}
+          extractedText={extractedText}
+          addToast={addToast}
+        />
+      )} />
+
       {/* Cover Letter */}
       <Route path="/cover" element={wrap(
         <CoverLetter
           apiBase={apiBase}
-          uploadedFilename={uploadedFilename}
           jdFilename={jdFilename}
           addToast={addToast}
         />
@@ -198,6 +215,7 @@ export default function App() {
 
       <Route path="/jobs" element={wrap(<RelevantJobs apiBase={apiBase} addToast={addToast} />)} />
       <Route path="/roadmap" element={wrap(<CareerRoadmap apiBase={apiBase} addToast={addToast} />)} />
+      <Route path="/analysis-history" element={wrap(<AnalysisHistory apiBase={apiBase} />)} />
       <Route path="/analysis-history/:matchId" element={wrap(<AnalysisDetail apiBase={apiBase} />)} />
       <Route path="/resources" element={wrap(<LearningResources apiBase={apiBase} addToast={addToast} />)} />
 

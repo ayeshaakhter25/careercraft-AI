@@ -1,5 +1,7 @@
 const nodemailer = require('nodemailer');
 const Notification = require('../models/Notification');
+const { extractClosingDate } = require('../utils/job-dates');
+const { passwordResetEmail, jobAlertEmail } = require('./email-templates');
 
 class EmailNotificationService {
   static transporter() {
@@ -24,27 +26,39 @@ class EmailNotificationService {
 
     const transporter = this.transporter();
     if (!transporter) {
-      await this.recordOutcome(previous, { userId: user._id, jobId: job._id, status: 'FAILED', matchScore: match.matchScore, error: 'SMTP is not configured' });
+      await this.recordOutcome(previous, { userId: user._id, jobId: job._id, channel: 'EMAIL', status: 'FAILED', matchScore: match.matchScore, error: 'SMTP is not configured' });
       console.warn('Email alert skipped: SMTP is not configured');
       return { skipped: true, reason: 'SMTP is not configured' };
     }
 
-    const strong = (match.matchingSkills || []).join(', ') || 'No skills identified';
-    const missing = (match.missingSkills || []).join(', ') || 'None';
+    const closingDate = job.closingDate || extractClosingDate(job.description, { postedAt: job.postedAt });
     try {
+      const { subject, html, text } = jobAlertEmail({ name: user.name, job, match, closingDate });
       await transporter.sendMail({
         from: process.env.EMAIL_FROM || process.env.SMTP_USER,
         to: user.email,
-        subject: `🎯 New ${match.matchScore}% Match Job Found!`,
-        text: `${job.title}\n${job.company}\n${job.location}\n\nMatch Score: ${match.matchScore}%\n\nStrong Skills: ${strong}\nMissing: ${missing}\n\nView Job: ${job.jobUrl || 'Link unavailable'}`
+        subject, html, text
       });
-      await this.recordOutcome(previous, { userId: user._id, jobId: job._id, status: 'SENT', matchScore: match.matchScore, error: undefined });
+      await this.recordOutcome(previous, { userId: user._id, jobId: job._id, channel: 'EMAIL', status: 'SENT', matchScore: match.matchScore, error: undefined });
       return { sent: true };
     } catch (error) {
-      await this.recordOutcome(previous, { userId: user._id, jobId: job._id, status: 'FAILED', matchScore: match.matchScore, error: error.message });
+      await this.recordOutcome(previous, { userId: user._id, jobId: job._id, channel: 'EMAIL', status: 'FAILED', matchScore: match.matchScore, error: error.message });
       console.error(`Email notification failed for ${user.email}:`, error.message);
       return { sent: false, error: error.message };
     }
+  }
+
+  /** Sends the one-time code used to reset a forgotten password. */
+  static async sendPasswordResetOtp({ user, otp, ttlMinutes }) {
+    const transporter = this.transporter();
+    if (!transporter) return { sent: false, reason: 'SMTP is not configured' };
+    const { subject, html, text } = passwordResetEmail({ name: user.name, otp, ttlMinutes });
+    await transporter.sendMail({
+      from: process.env.EMAIL_FROM || process.env.SMTP_USER,
+      to: user.email,
+      subject, html, text
+    });
+    return { sent: true };
   }
 
   static async recordOutcome(previous, values) {

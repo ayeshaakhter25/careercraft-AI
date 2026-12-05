@@ -17,35 +17,52 @@ class JobSyncService {
       const cvQuery = { skills: { $exists: true, $ne: [] } };
       if (userId) cvQuery.userId = userId;
       const cvs = await CV.find(cvQuery).select('_id userId skills').lean();
+      // Group CVs that share the same top-5 skills so we don't issue duplicate
+      // SerpApi queries, but keep track of which CVs belong to each group so a
+      // fetched job is only matched against the CVs whose skills produced it.
       const groups = new Map();
-      for (const cv of cvs) groups.set(cv.skills.slice(0, 5).map(s => s.toLowerCase()).sort().join('|'), cv.skills);
-      const fetched = (await Promise.all([...groups.values()].map(skills => JobSourceService.fetchAll({ skills })))).flat();
+      for (const cv of cvs) {
+        const key = cv.skills.slice(0, 5).map(s => s.toLowerCase()).sort().join('|');
+        if (!groups.has(key)) groups.set(key, { skills: cv.skills, cvs: [] });
+        groups.get(key).cvs.push(cv);
+      }
+      const fetchedGroups = await Promise.all([...groups.values()].map(async group => ({
+        cvs: group.cvs, jobs: await JobSourceService.fetchAll({ skills: group.skills })
+      })));
       let newJobs = 0;
       let emailsSent = 0;
-      for (const rawJob of fetched) {
-        const skills = SkillService.extractSkills(rawJob.description);
-        const jobData = { ...rawJob, skills };
-        const existing = await Job.findOne({ source: rawJob.source, externalJobId: rawJob.externalJobId });
-        const isNewJob = !existing;
-        const job = existing || await Job.create(jobData);
-        if (existing) await Job.updateOne({ _id: job._id }, { $set: { fetchedAt: new Date(), description: rawJob.description, skills } });
-        if (isNewJob) newJobs++;
-        // Every selected CV must be matched, including when this job was already
-        // saved for another user. Otherwise a newly registered user would never
-        // see existing database jobs.
-        for (const cv of cvs) {
-          const result = SkillService.calculateMatchScore(cv.skills || [], skills);
-          await Match.updateOne({ userId: cv.userId, cvId: cv._id, jobId: job._id }, { $set: { matchScore: result.matchScore, matchingSkills: result.matchingSkills, missingSkills: result.missingSkills } }, { upsert: true });
-          await JobHistory.updateOne({ userId: cv.userId, jobId: job._id }, { $setOnInsert: { state: 'NEW' } }, { upsert: true });
-          const user = await User.findById(cv.userId).select('email notificationPreferences');
-          // The notification service prevents duplicate SENT messages. Calling it
-          // here also allows existing, previously un-notified matches to alert a
-          // newly created account once SMTP has been configured.
-          const emailResult = user && await EmailNotificationService.sendHighMatchAlert({ user, job, match: result });
-          if (emailResult?.sent) emailsSent++;
+      let fetchedCount = 0;
+      for (const { cvs: groupCvs, jobs } of fetchedGroups) {
+        fetchedCount += jobs.length;
+        for (const rawJob of jobs) {
+          const skills = SkillService.extractSkills(rawJob.description);
+          const jobData = { ...rawJob, skills };
+          const existing = await Job.findOne({ source: rawJob.source, externalJobId: rawJob.externalJobId });
+          const isNewJob = !existing;
+          const job = existing || await Job.create(jobData);
+          if (existing) {
+            const refreshed = { fetchedAt: new Date(), description: rawJob.description, skills };
+            if (rawJob.postedAt) refreshed.postedAt = rawJob.postedAt;
+            if (rawJob.closingDate) refreshed.closingDate = rawJob.closingDate;
+            await Job.updateOne({ _id: job._id }, { $set: refreshed });
+          }
+          if (isNewJob) newJobs++;
+          // Only match this job against the CVs whose skills produced the
+          // search that returned it, so unrelated CVs never see irrelevant jobs.
+          for (const cv of groupCvs) {
+            const result = SkillService.calculateMatchScore(cv.skills || [], skills);
+            await Match.updateOne({ userId: cv.userId, cvId: cv._id, jobId: job._id }, { $set: { matchScore: result.matchScore, matchingSkills: result.matchingSkills, missingSkills: result.missingSkills } }, { upsert: true });
+            await JobHistory.updateOne({ userId: cv.userId, jobId: job._id }, { $setOnInsert: { state: 'NEW' } }, { upsert: true });
+            const user = await User.findById(cv.userId).select('name email notificationPreferences');
+            // The notification service prevents duplicate SENT messages. Calling it
+            // here also allows existing, previously un-notified matches to alert a
+            // newly created account once SMTP has been configured.
+            const emailResult = user && await EmailNotificationService.sendHighMatchAlert({ user, job, match: result });
+            if (emailResult?.sent) emailsSent++;
+          }
         }
       }
-      return { fetched: fetched.length, newJobs, cvs: cvs.length, emailsSent };
+      return { fetched: fetchedCount, newJobs, cvs: cvs.length, emailsSent };
     } finally { this.running = false; }
   }
 
